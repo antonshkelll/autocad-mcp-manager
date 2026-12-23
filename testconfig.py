@@ -1,0 +1,32 @@
+from pathlib import Path
+import tempfile,sys,os
+base=Path.cwd()
+code=Path("manager.py").read_text(encoding="utf-8").split("try:\n action=sys.argv")[0]
+with tempfile.TemporaryDirectory() as td:
+ try:
+  temp=Path(td)
+  sys.argv=['helper','apply',str(temp/'mock.json')]
+  scope={'__file__':str(temp/'manager.py')}
+  exec(code,scope)
+  import json
+  scope.update(backend="com",edit=False)
+  cfg=scope['cfg']
+  original={'preferences':{'mode':'русский'},'mcpServers':{'other':{'command':'unchanged'}}}
+  cfg.write_text(json.dumps(original))
+  change=scope['change']
+  change('read')
+  data=cfg.read_bytes()
+  assert json.loads(data)['mcpServers']['autocad-engineering']['env']['READ_ONLY']=='true'
+  change('read')
+  assert cfg.read_bytes()==data and len(list(temp.glob('*.bak')))==1
+  change('remove')
+  assert json.loads(cfg.read_bytes())==original
+  print('PASS: existing settings, default read only, repeat, rollback')
+  for source in [b'{"bad"',b'{"mcpServers":{},"mcpServers":{}}',b'{"mcpServers":{"autocad-engineering":{"command":"other"}}}',b'{"mcpServers":[]}']:
+   cfg.write_bytes(source)
+   try:change('read')
+   except ValueError:pass
+   else:raise AssertionError()
+   assert cfg.read_bytes()==source
+  print('PASS: malformed, duplicate keys, name collision, wrong structure')
+ finally:os.chdir(base)

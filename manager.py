@@ -1,0 +1,199 @@
+import sys,os,json,hashlib,zipfile,io,time,urllib.request,shutil,tempfile,asyncio,traceback
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+root=Path(__file__).resolve().parent
+os.chdir(root)
+cfg=Path(sys.argv[2])
+
+def say(s):print(s,flush=True)
+def install():
+ lock=json.loads(Path('lock.json').read_text())
+ dest=Path('Lib/site-packages')
+ dest.mkdir(parents=True,exist_ok=True)
+ def fetch(pair):
+  url,h=pair
+  for i in range(3):
+   try:
+    if not url.startswith('https://files.pythonhosted.org/'):raise ValueError('URL')
+    with urllib.request.urlopen(url,timeout=45) as r:
+     if not r.url.startswith('https://files.pythonhosted.org/'):raise ValueError('URL')
+     b=r.read(80000000)
+    if hashlib.sha256(b).hexdigest()!=h:raise ValueError('SHA256: '+url)
+    return b
+   except OSError:
+    if i==2:raise
+    time.sleep(2)
+ with ThreadPoolExecutor(5) as pool:
+  for i,(url,b) in enumerate(zip(lock,pool.map(fetch,lock.items())),1):
+   say(f'{i}/{len(lock)}  '+url.split('/')[-1].split('-')[0])
+   with zipfile.ZipFile(io.BytesIO(b)) as z:z.extractall(dest)
+ for folder in dest.glob('*.data'):
+  for sub in ['purelib','platlib']:
+   if (folder/sub).exists():shutil.copytree(folder/sub,dest,dirs_exist_ok=True)
+from contextlib import asynccontextmanager
+home=root.parent
+work=Path.home()/'autocad-mcp-workspace'
+key='autocad-engineering'
+def env_for(folder,backend,edit):
+ if ',' in str(folder):raise ValueError('Путь содержит запятую. Выберите профиль без запятой.')
+ return dict(AUTOCAD_MCP_BACKEND=backend,ALLOWED_PATHS=str(folder),READ_ONLY=str(not edit).lower(),CAD_LAUNCH='never',CAD_SEAT='guard',LISP_POLICY='off',TOOL_DENYLIST='system_run_command,system_run_lisp',TOOL_PACKS='all',DISCOVERY_MODE='search',MSP_CLIENT='desktop',FASTMCP_SHOW_SERVER_BANNER='false')
+def entry(edit,backend):
+ return dict(command=str(root/'python.exe'),args=['-X','utf8',str(root/'bridge.py')],env=env_for(work,backend,edit))
+rows=[]
+def record(state,msg):
+ rows.append(state+'   '+msg)
+ say(rows[-1])
+@asynccontextmanager
+async def connect(folder,backend='ezdxf',alt=False,readonly=False):
+ from mcp import ClientSession,StdioServerParameters
+ from mcp.client.stdio import stdio_client
+ e=entry(not readonly,backend)
+ env=env_for(folder,backend,not readonly)
+ env.update(MSP_CLIENT='check',AUTOCAD_MCP_ALLOWED_DIRS=str(folder),AUTOCAD_MCP_READ_ONLY='1')
+ args=['-X','utf8','-m','autocad_mcp.server'] if alt else e['args']
+ with open(os.devnull,'w') as err:
+  async with stdio_client(StdioServerParameters(command=e['command'],args=args,env={**os.environ,**env}),errlog=err) as streams:
+   async with ClientSession(*streams) as s:
+    await s.initialize()
+    names={t.name for t in (await s.list_tools()).tools}
+    if not ({'status','dxf_info'} if alt else {'drawing_info','search_tools'})<=names:raise ValueError('Отсутствуют обязательные инструменты')
+    yield s
+async def call(s,name,**args):
+ res=await s.call_tool('call_tool',{'name':name,'arguments':args}) if name not in ('drawing_info','dxf_info') else await s.call_tool(name,args)
+ data=json.loads(res.content[0].text) if not res.isError else {}
+ if res.isError or data.get('ok')==False:raise ValueError(name+' '+str(res.content[0].text)[:240])
+ return data
+async def bench(folder):
+ import ezdxf,openpyxl,pythoncom,matplotlib
+ record('OK','Python '+sys.version.split()[0]+'  /  COM, DXF, Excel, PDF — модули загружены')
+ path=Path(folder)/'plate.dxf'
+ pdf=path.with_suffix('.pdf')
+ async with connect(folder) as s:
+  record('OK','U-C4N 1.9.0  /  MCP initialize + tools/list')
+  await call(s,'drawing_new')
+  pts=[(0,0),(120,0),(120,60),(0,60),(0,0)]
+  for (x,y),(a,b) in zip(pts,pts[1:]):await call(s,'entity_create_line',x1=x,y1=y,x2=a,y2=b,layer='GEOMETRY')
+  for x in (20,100):await call(s,'entity_create_circle',cx=x,cy=30,radius=6,layer='GEOMETRY')
+  await call(s,'dimension_linear',x1=0,y1=0,x2=120,y2=0,dim_x=60,dim_y=-15,layer='DIM')
+  await call(s,'drawing_save_as',path=str(path))
+  await call(s,'drawing_export_pdf',path=str(pdf))
+  if not pdf.read_bytes().startswith(b'%PDF-') or pdf.stat().st_size<1000:raise ValueError('PDF')
+  record('OK','Экспорт DXF и PDF через MCP')
+ m=ezdxf.readfile(path).modelspace()
+ if sorted((tuple(o.dxf.start)[:2],tuple(o.dxf.end)[:2]) for o in m.query('LINE'))!=sorted(zip(pts,pts[1:])) or sorted((o.dxf.center.x,o.dxf.center.y,o.dxf.radius) for o in m.query('CIRCLE'))!=[(20,30,6),(100,30,6)] or len(m.query('DIMENSION'))!=1 or abs(m.query('DIMENSION')[0].get_measurement()-120)>1e-5:raise ValueError('Геометрия не совпала')
+ record('OK','Пластина 120 × 60, два отверстия Ø12, размер 120')
+ before=path.read_bytes()
+ async with connect(folder,alt=True) as s:
+  info=await call(s,'dxf_info',path=str(path))
+  if info['data']['modelspace_counts']!={'LINE':4,'CIRCLE':2,'DIMENSION':1} or path.read_bytes()!=before:raise ValueError('DXF не прошёл повторное чтение')
+  record('OK','C48H74  /  7 объектов подтверждены, файл не изменён')
+ for f in (path,pdf):shutil.copyfile(f,home/('demo-'+f.name))
+async def live(folder):
+ async with connect(folder,'com',readonly=True) as s:
+  info=await call(s,'drawing_info')
+  if info.get('backend')!='com' or not info.get('name') or not str(info['name']).lower().endswith('.dwg'):raise ValueError('Откройте DWG в AutoCAD')
+  record('OK','AutoCAD COM  /  DWG прочитан, слоёв: '+str(info.get('layer_count','?')))
+def configured():
+ try:
+  e=json.loads(cfg.read_text('utf-8-sig'))['mcpServers'][key]
+  return e==entry(edit,backend)
+ except Exception:return False
+def attached():
+ import win32api,win32process
+ try:
+  pid,t,count,engine=json.loads((root/'handshake.json').read_text())
+  h=win32api.OpenProcess(0x410,False,pid)
+  return Path(win32process.GetModuleFileNameEx(h,0)).resolve()==Path(sys.executable).resolve() and engine==backend and count>0 and win32process.GetProcessTimes(h)['CreationTime'].timestamp()<=t+1
+ except Exception:return False
+def change(action):
+ cfg.parent.mkdir(parents=True,exist_ok=True)
+ raw=cfg.read_bytes() if cfg.exists() else None
+ doc=parse(raw)
+ servers=doc.setdefault('mcpServers',{})
+ old=servers.get(key)
+ exe=str(root/'python.exe')
+ if key in servers and (not isinstance(old,dict) or old.get('command')!=exe or old.get('args')!=entry(False,'com')['args']):raise ValueError('Имя сервера занято. Настройки не изменены.')
+ if action=='remove':
+  if key not in servers:return
+  del servers[key]
+ else:
+  if cfg.name!='mock.json':work.mkdir(exist_ok=True)
+  servers[key]=entry(edit,backend)
+ if old==servers.get(key):return
+ if raw is not None:
+  backup=cfg.with_name(cfg.name+'.msp-'+str(time.time_ns())+'.bak')
+  with backup.open('xb') as bak:bak.write(raw)
+  say('Копия настроек — '+str(backup))
+ with tempfile.NamedTemporaryFile(dir=cfg.parent,delete=False) as f:
+  f.write(json.dumps(doc,ensure_ascii=False,indent=2).encode())
+ if (cfg.read_bytes() if cfg.exists() else None)!=raw:raise RuntimeError('Настройки изменились. Повторите операцию.')
+ os.replace(f.name,cfg)
+ say('Настройки Claude обновлены. Перезапустите Claude Desktop.')
+
+def strict(pairs):
+ d={}
+ for k,v in pairs:
+  if k in d:raise ValueError('Duplicate key')
+  d[k]=v
+ return d
+def parse(raw):
+ d=json.loads(raw.decode('utf-8-sig'),object_pairs_hook=strict) if raw is not None else {}
+ if not isinstance(d,dict) or not isinstance(d.get('mcpServers',{}),dict):raise ValueError('Config')
+ return d
+def finish(code,text):
+ record(code,text)
+ report='AutoCAD MSP Manager Version 3    '+time.strftime('%d.%m.%Y %H:%M')+'\n\n'+'\n'.join(rows)+'\n\nТест DXF выполняется отдельно. Запись в DWG и запрос из чата не проверяются.'
+ (home/'report.txt').write_text(report,encoding='utf-8-sig')
+ say('RESULT '+code)
+def run():
+ global edit,backend
+ import logging
+ logging.getLogger('mcp.client.session').setLevel(logging.ERROR)
+ backend='com' if sys.argv[3]=='com' else 'ezdxf'
+ edit=False
+ if action=='remove':
+  change('remove')
+  return finish('REMOVED','Подключение удалено')
+ if action not in ('apply','write','read','demo','absent'):raise ValueError('action')
+ with tempfile.TemporaryDirectory() as f:
+  say('STEP DXF')
+  try:asyncio.run(asyncio.wait_for(bench(f),180))
+  except Exception as e:
+   say(type(e).__name__)
+   return finish('DXFERR','Ошибка проверки DXF или PDF')
+  if action=='demo':return finish('DEMO','Автономная проверка пройдена. Claude и AutoCAD не проверялись.')
+  if action=='absent':return finish('ABSENT','Откройте Claude Desktop и повторите проверку')
+  say('STEP CONFIG')
+  try:
+   if cfg.is_symlink() or cfg.parent.is_symlink() or cfg.parent.is_junction():raise ValueError('link')
+   doc=parse(cfg.read_bytes() if cfg.exists() else None)
+   old=doc.get('mcpServers',{}).get(key)
+   edit=action=='write' or (action=='apply' and any(old==entry(True,b) for b in ('ezdxf','com')))
+   if not configured():
+    change('write' if edit else 'read')
+    (root/'handshake.json').unlink(missing_ok=True)
+    (root/'options.json').write_text(json.dumps([edit,backend]))
+    if not configured():raise ValueError('retry')
+    record('OK','Настройки обновлены. '+('AutoCAD' if backend=='com' else 'Только DXF'))
+    return finish('RESTART' if backend=='com' else 'OFFRESTART','Полностью закройте Claude через значок в трее и запустите снова')
+  except Exception as e:
+   say(type(e).__name__)
+   return finish('CONFIG','Не удалось безопасно обновить настройки Claude. Проверьте конфигурацию.')
+  record('OK','Конфигурация Claude  /  '+('Редактирование' if edit else 'Чтение'))
+  if not attached():return finish('NOCLIENT','Claude не запросил инструменты. Перезапустите Claude и повторите проверку.')
+  record('OK','Claude запросил каталог у работающего MCP')
+  if backend!='com':return finish('OFFLINE','DXF и Claude подключены. AutoCAD COM не обнаружен.')
+  say('STEP CAD')
+  try:asyncio.run(asyncio.wait_for(live(f),80))
+  except Exception as e:
+   say(type(e).__name__)
+   return finish('NOCAD','Откройте копию DWG в AutoCAD, завершите команды и повторите проверку.')
+  if not attached():return finish('NOCLIENT','Связь с Claude потеряна')
+  finish('PASS','Claude запросил инструменты. Менеджер прочитал DWG через MCP.')
+try:
+ action=sys.argv[1]
+ if action=='install':install()
+ else:run()
+except Exception as e:
+ say('Ошибка: '+type(e).__name__)
+ sys.exit(1)

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 380" width="1280" height="380" role="img" aria-label="AutoCAD MSP Manager">
+  <rect width="1280" height="380" fill="#ffffff"/>
+  <rect x="8" y="8" width="1264" height="364" rx="30" fill="#f5f5f7"/>
+  <text x="48" y="74" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="600" fill="#0b7285">Инженерные инструменты · Windows</text>
+  <text x="46" y="134" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="50" font-weight="700" letter-spacing="-1.5" fill="#1d1d1f">AutoCAD MSP Manager</text>
+ <g font-family="Segoe UI,Arial,sans-serif">
+ <text x="48" y="185" fill="#585860" font-size="26">Подключение Claude Desktop к AutoCAD</text>
+ <text x="48" y="273" font-size="21" fill="#585860">C# · Python · MCP · DXF</text>
+ <text x="48" y="325" font-size="23" font-weight="600" fill="#0b7285">Открыть проект ↗</text>
+ <rect x="872" y="40" width="344" height="304" rx="26" fill="#e4eff0"/>
+ <g stroke="#0b7285" stroke-width="1" opacity=".19"><path d="M900 65v252"/><path d="M924 65v252"/><path d="M948 65v252"/><path d="M972 65v252"/><path d="M996 65v252"/><path d="M1020 65v252"/><path d="M1044 65v252"/><path d="M1068 65v252"/><path d="M1092 65v252"/><path d="M1116 65v252"/><path d="M1140 65v252"/><path d="M1164 65v252"/><path d="M1188 65v252"/><path d="M894 74h300"/><path d="M894 98h300"/><path d="M894 122h300"/><path d="M894 146h300"/><path d="M894 170h300"/><path d="M894 194h300"/><path d="M894 218h300"/><path d="M894 242h300"/><path d="M894 266h300"/><path d="M894 290h300"/><path d="M894 314h300"/></g>
+ <g fill="none" stroke="#1d1d1f" stroke-width="3">
+ <rect x="924" y="147" width="240" height="120"/><circle cx="964" cy="207" r="12"/><circle cx="1124" cy="207" r="12"/></g>
+ <g fill="none" stroke="#0b7285" stroke-width="2">
+ <path d="M924 135V89M1164 135V89M924 103H1016M1072 103H1164M916 111l16-16M1156 111l16-16"/>
+ <path stroke-dasharray="14 5 3 5" d="M906 207H1182M964 178V236M1124 178V236"/></g>
+ <text x="1044" y="110" text-anchor="middle" fill="#0b7285" font-size="21">120</text>
+ <text x="1044" y="310" text-anchor="middle" fill="#1d1d1f" font-size="18">2 × Ø12</text></g></svg>

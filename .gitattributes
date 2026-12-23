@@ -1,0 +1,7 @@
+* -text
+*.zip binary
+*.png binary
+*.cs diff
+*.py diff
+*.md diff
+
