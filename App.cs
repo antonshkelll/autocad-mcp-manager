@@ -65,14 +65,30 @@ class Manager {
  if(p.ExitCode!=0)throw new IOException(act=="install"?"Не удалось загрузить компоненты. Проверьте интернет и повторите.":"Не удалось выполнить проверку. Откройте журнал в меню.");
  }}finally{File.Delete(path);}
  }
+ static void InstallSkill(string dir){
+ foreach(string name in new[]{"spds-autocad.zip","spds_bridge.py"}){
+ string target=Path.Combine(dir,name);Safe(target);
+ using(var input=Res(name)){
+ if(File.Exists(target)){
+ using(var sha=SHA256.Create())using(var current=File.OpenRead(target)){
+ if(Convert.ToBase64String(sha.ComputeHash(input))!=Convert.ToBase64String(sha.ComputeHash(current)))throw new IOException("Файлы СПДС изменены. Выберите восстановление.");
+ }
+ }else{
+ string tmp=target+"."+Guid.NewGuid();
+ try{using(var output=File.Open(tmp,FileMode.CreateNew,FileAccess.Write))input.CopyTo(output);File.Move(tmp,target);}
+ finally{if(File.Exists(tmp))File.Delete(tmp);}
+ }
+ }
+ }
+ }
  static void Prepare(bool repair){
  Show("Проверяем компоненты","Сверяем файлы программы с контрольными суммами.","Подготовка среды");
  Safe(root);
- if(!repair&&Directory.Exists(root)){Check(root);return;}
+ if(!repair&&Directory.Exists(root)){Check(root);InstallSkill(root);return;}
  string stage=home+"\\stage-"+Guid.NewGuid(),previous=stage+"-old";
  try{
  using(var zip=new ZipArchive(Res("payload.zip")))zip.ExtractToDirectory(stage);
- Run(stage,"install");Check(stage);
+ Run(stage,"install");Check(stage);InstallSkill(stage);
  if(Directory.Exists(root))Directory.Move(root,previous);
  try{Directory.Move(stage,root);}catch{if(Directory.Exists(previous))Directory.Move(previous,root);throw;}
  if(Directory.Exists(previous))Directory.Delete(previous,true);

@@ -216,6 +216,7 @@
 - `solid_extrude` — Extrude a closed profile into a native 3D solid (COM backend, opt-in).
 - `solid_primitive` — Native WCS solid. Sphere: radius. Cone: base radius and height. Torus: major radius and smaller tube_radius. Wedge: length, width, height. C
 - `solid_revolve` — Revolve a closed profile around an axis into a native 3D solid (COM, opt-in).
+- `spds_autocad` — Перед оформлением чертежей по ГОСТ и СПДС получи инструкцию. Она не изменяет DWG и не удостоверяет соответствие нормам.
 - `std_feature_draw` — Add a standard feature to geometry that already exists - a foreign drawing being finished.
 - `std_part_insert` — Define the part's block once, insert it, and write its `std_part` XDATA.
 - `std_part_list` — Catalogue rows with the dimensions a drawing needs, and their provenance.

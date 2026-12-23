@@ -13,6 +13,10 @@ async def check(edit):
    await s.initialize()
    names={t.name for t in (await s.list_tools()).tools}
    print('CATALOG',edit,sorted(names),flush=True)
+   assert 'spds_autocad' in names
+   guide=await s.call_tool('spds_autocad',{})
+   assert not guide.isError and '21.501-2018' in guide.content[0].text
+   print('SPDS PASS',edit,flush=True)
    if edit:
     for word,tool in [('параллелепипед','solid_box'),('спираль','helix_3d'),('лестница','arch_stair'),('выдавить','solid_extrude')]:
      r=await s.call_tool('search_tools',{'query':word})

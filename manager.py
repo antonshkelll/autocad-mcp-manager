@@ -39,10 +39,10 @@ ARCH="arch_wall arch_opening arch_stair arch_grid arch_room arch_plan_from_spec 
 def env_for(folder,backend,edit):
  if ',' in str(folder):raise ValueError('Путь содержит запятую. Выберите профиль без запятой.')
  live=edit and backend=='com'
- pins=['drawing_info','entity_list','cad_batch','layer_list','system_capabilities']+(ARCH if edit else [])+(SOLIDS if live else [])
+ pins=['spds_autocad','drawing_info','entity_list','cad_batch','layer_list','system_capabilities']+(ARCH if edit else [])+(SOLIDS if live else [])
  return dict(ENABLE_3D=str(live).lower(),DISCOVERY_PINNED=','.join(pins),AUTOCAD_MCP_BACKEND=backend,ALLOWED_PATHS=str(folder),READ_ONLY=str(not edit).lower(),CAD_LAUNCH='never',CAD_SEAT='guard',LISP_POLICY='off',TOOL_DENYLIST='system_run_command,system_run_lisp',TOOL_PACKS='all',DISCOVERY_MODE='search',MCP_CLIENT='desktop',FASTMCP_SHOW_SERVER_BANNER='false')
 def entry(edit,backend):
- return dict(command=str(root/'python.exe'),args=['-X','utf8',str(root/'bridge.py')],env=env_for(work,backend,edit))
+ return dict(command=str(root/'python.exe'),args=['-X','utf8',str(root/'spds_bridge.py')],env=env_for(work,backend,edit))
 rows=[]
 def record(state,msg):
  rows.append(state+'   '+msg)
@@ -61,6 +61,11 @@ async def connect(folder,backend='ezdxf',alt=False,readonly=False):
     await s.initialize()
     names={t.name for t in (await s.list_tools()).tools}
     if not ({'status','dxf_info'} if alt else {'drawing_info','search_tools'})<=names:raise ValueError('Отсутствуют обязательные инструменты')
+    if not alt:
+     if 'spds_autocad' not in names:raise ValueError('SPDS missing')
+     guide=await s.call_tool('spds_autocad',{})
+     if guide.isError or '21.501-2018' not in guide.content[0].text:raise ValueError('SPDS check failed')
+     record('OK','СПДС / доступна инструкция spds-autocad')
     yield s
 async def call(s,name,**args):
  res=await s.call_tool('call_tool',{'name':name,'arguments':args}) if name not in ('drawing_info','dxf_info') else await s.call_tool(name,args)
@@ -109,7 +114,13 @@ def attached():
   h=win32api.OpenProcess(0x410,False,pid)
   return Path(win32process.GetModuleFileNameEx(h,0)).resolve()==Path(sys.executable).resolve() and engine==backend and count>0 and win32process.GetProcessTimes(h)['CreationTime'].timestamp()<=t+1
  except Exception:return False
+def legacy(edit,backend):
+ e=entry(edit,backend)
+ e['args'][-1]=str(root/'bridge.py')
+ e['env']['DISCOVERY_PINNED']=e['env']['DISCOVERY_PINNED'].removeprefix('spds_autocad,')
+ return e
 def previous_install(old):
+ if any(old==legacy(x,b) for x in (False,True) for b in ('ezdxf','com')):return True
  if not isinstance(old,dict) or not isinstance(old.get('command'),str):return False
  exe=Path(old['command'])
  bridge=exe.with_name('bridge.py') if exe.name else None
