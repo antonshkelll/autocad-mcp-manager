@@ -1,0 +1,27 @@
+import sys,os,asyncio
+from pathlib import Path
+src=Path(__file__).parent.resolve()
+sys.argv=['test','test','mock.json']
+exec((src/'manager.py').read_text('utf8').split('try:\n action=sys.argv')[0])
+from mcp import ClientSession,StdioServerParameters
+from mcp.client.stdio import stdio_client
+async def check(edit):
+ e=entry(edit,'com')
+ e['env']['MCP_CLIENT']='check'
+ async with stdio_client(StdioServerParameters(**e)) as streams:
+  async with ClientSession(*streams) as s:
+   await s.initialize()
+   names={t.name for t in (await s.list_tools()).tools}
+   print('CATALOG',edit,sorted(names),flush=True)
+   if edit:
+    for word,tool in [('параллелепипед','solid_box'),('спираль','helix_3d'),('лестница','arch_stair'),('выдавить','solid_extrude')]:
+     r=await s.call_tool('search_tools',{'query':word})
+     print('SEARCH',word,tool in str(r.content),flush=True)
+     assert tool in str(r.content),str(r.content)[:180]
+    assert not (set(SOLIDS+ARCH)-names),set(SOLIDS+ARCH)-names
+   else:
+    assert not (set(SOLIDS)&names)
+    r=await s.call_tool('call_tool',{'name':'solid_box','arguments':{}})
+    assert r.isError
+asyncio.run(check(True))
+asyncio.run(check(False))

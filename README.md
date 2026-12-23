@@ -6,9 +6,15 @@
   <a href="docs/guide.md"><img src="assets/guide.svg" width="316" alt="Инструкция для заказчика"></a>
 </p>
 
-**Version 3** · Windows x64 · [Страница релиза и контрольная сумма](https://github.com/antonshkelll/autocad-mcp-manager/releases/latest)
+**Version 4** · Windows x64 · [Страница релиза и контрольная сумма](https://github.com/antonshkelll/autocad-mcp-manager/releases/latest)
 
 Менеджер подключает Claude Desktop к AutoCAD на одном компьютере. Первую проверку можно провести без AutoCAD на тестовом чертеже. Отдельно устанавливать Python и вводить ключ API не нужно.
+
+## 3D и архитектура
+
+Для создания объектов в открытом DWG выберите **••• → Разрешить 3D и редактирование…**. Полностью перезапустите Claude и откройте новый чат. Кнопка «Проверить» сама по себе не даёт разрешения на запись в новом подключении.
+
+[Пример с параллелепипедом 200 × 200 × 100](docs/guide.md#3d) · [Каталог инструментов](docs/tools.md) · [Что проверено](docs/tests.md) · [Version 3](https://github.com/antonshkelll/autocad-mcp-manager/releases/tag/version-3)
 
 ## Как начать
 

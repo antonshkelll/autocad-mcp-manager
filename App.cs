@@ -11,7 +11,7 @@ using System.Threading;
 using System.Text;
 using System.Security.Cryptography;
 class Manager {
- static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),home=local+@"\AutoCAD MCP Manager 2",root,journal,cfg,verdict;
+ static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),home=local+@"\AutoCAD MCP Manager 4",root,journal,cfg,verdict;
  static bool busy,mock,com;
  static Window w;
  static T Get<T>(string n){return (T)w.FindName(n);}
@@ -81,7 +81,8 @@ class Manager {
  static void Outcome(){
  string detail="Подробности в меню •••";
  switch(verdict){
- case "PASS":Show("Подключение работает","Claude запросил инструменты. Менеджер прочитал открытый DWG через MCP.","Проверка пройдена");break;
+ case "EDIT":Show("Чтение DWG проверено","Разрешены 3D и редактирование. Проверьте создание тела на копии чертежа.","Проверка не изменяла DWG");break;
+ case "PASS":Show("Подключено для чтения","Claude запросил инструменты. Менеджер прочитал открытый DWG через MCP.","Проверка пройдена");break;
  case "RESTART":case "OFFRESTART":Show("Перезапустите Claude","Закройте Claude через значок в трее. Откройте его снова и нажмите «Проверить».",verdict=="RESTART"?"AutoCAD оставьте открытым":"Пока настроен только DXF. AutoCAD COM не найден.");break;
  case "NOCLIENT":Show("Нет ответа Claude","Полностью закройте Claude через значок в трее и откройте снова. Затем повторите проверку.",detail);break;
  case "NOCAD":Show("Нет ответа AutoCAD","Откройте копию DWG в AutoCAD. Завершите текущую команду и повторите проверку.",detail);break;
@@ -96,7 +97,7 @@ class Manager {
  if(busy)return;
  bool repair=act=="fix",remove=act=="remove";
  if((repair||remove)&&Process.GetProcessesByName("claude").Length>0){MessageBox.Show("Сначала выйдите из Claude через значок в трее.");return;}
- if((repair||remove||act=="write")&&MessageBox.Show(act=="write"?"Разрешить Claude редактировать чертежи? Сначала используйте копию DWG.":remove?"Удалить среду и подключение? Отчёты и резервные копии останутся.":"Установить компоненты заново и проверить подключение?","AutoCAD MCP Manager",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+ if((repair||remove||act=="write")&&MessageBox.Show(act=="write"?"Разрешить Claude редактирование, включая 3D в AutoCAD? Сначала используйте копию DWG.":remove?"Удалить среду и подключение? Отчёты и резервные копии останутся.":"Установить компоненты заново и проверить подключение?","AutoCAD MCP Manager",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
  busy=true;verdict="";
  Get<Button>("go").IsEnabled=Get<Button>("menu").IsEnabled=false;Get<Button>("go").Content="Проверяем…";Get<ProgressBar>("bar").IsIndeterminate=true;
  ThreadPool.QueueUserWorkItem(delegate{
@@ -126,7 +127,7 @@ class Manager {
  [STAThread] static void Main(string[] args){
  try{
  mock=args.Length==1&&args[0]=="--selftest";
- bool first;using(var mutex=new Mutex(true,mock?"Local\\CADMCPTest3":"Local\\CADMCPManager02",out first)){
+ bool first;using(var mutex=new Mutex(true,mock?"Local\\CADMCPTest4":"Local\\CADMCPManager02",out first)){
  if(!first){MessageBox.Show("Закройте предыдущее окно AutoCAD MCP Manager и запустите эту версию снова.");return;}
  w=(Window)XamlReader.Load(Res("ui.xaml"));
  if(mock)home=Path.Combine(Path.GetTempPath(),"CAD-Test-"+Guid.NewGuid());
@@ -135,7 +136,7 @@ class Manager {
  Item(m,"Открыть отчёт",()=>Open("report.txt"));Item(m,"Открыть журнал",()=>Open("manager.log"));
  Item(m,"Показать пример PDF",()=>Open("demo-plate.pdf"));Item(m,"Тест без AutoCAD",()=>Start("demo"));
  m.Items.Add(new Separator());
- Item(m,"Разрешить редактирование…",()=>Start("write"));Item(m,"Только чтение",()=>Start("read"));
+ Item(m,"Разрешить 3D и редактирование…",()=>Start("write"));Item(m,"Только чтение",()=>Start("read"));
  Item(m,"Скачать Claude Desktop",()=>Process.Start("https://claude.ai/download"));
  Item(m,"Восстановить…",()=>Start("fix"));Item(m,"Удалить…",()=>Start("remove"));
  Get<Button>("menu").Click+=(s,e)=>{m.PlacementTarget=Get<Button>("menu");m.IsOpen=true;};

@@ -1,0 +1,265 @@
+# AutoCAD MCP Manager · Version 4
+
+Снимок каталога для режима COM с редактированием. Проверены описания параметров, выполнение зависит от AutoCAD и чертежа. Используйте имя в запросе к Claude.
+
+- `analysis_bounding_box` — Get the bounding box (extents) of all entities in the drawing.
+- `analysis_entity_stats` — Analyze the drawing and return entity counts grouped by type and by layer.
+- `analysis_find_in_region` — Find all entities within a rectangular region (crossing selection).
+- `analysis_layer_stats` — Return detailed statistics for each layer: entity count, types present.
+- `analysis_list_properties` — AutoCAD's LIST: the full DXF attribute set for one handle.
+- `analysis_measure_area` — Area and perimeter of a polygon you supply the vertices for.
+- `analysis_measure_distance` — Measure the Euclidean distance between two points.
+- `analysis_measure_entity` — Measure something already in the drawing, by handle.
+- `analysis_select_by_layer` — Get all entities on a specific layer. Returns entity list with handles.
+- `analysis_select_by_type` — Get all entities of a specific type. Returns entity list with handles.
+- `arch_catalogue_insert` — Define the item's block ARCH_<NAME> once, insert it on the furniture or sanitary layer.
+- `arch_catalogue_list` — Catalogue rows: name, family, both labels, nominal size [w, d] in mm, block name, layer.
+- `arch_dimension_chains` — The three exterior chains an architectural plan carries, as real DIMENSIONs.
+- `arch_grid` — Axis lines on the arch grid layer (its CENTER linetype comes from the layer) and a
+- `arch_opening` — A door or a window in a wall already drawn, found by its id; the wall is redrawn cut.
+- `arch_plan_from_spec` — A whole plan drawn inside one transaction: walls with their hosted doors and
+- `arch_room` — Label the room around (x, y) with its name, number and MEASURED area.
+- `arch_rooms_detect` — Read the rooms of a plan - ours or a foreign one made of plain lines.
+- `arch_schedule` — Draw a door, window or room schedule as a real TABLE - a read of the drawing.
+- `arch_stair` — A stair in plan: every riser as a line, the outline, the walking line with its arrow.
+- `arch_symbol` — Draw one architectural symbol on the arch symbol layer.
+- `arch_wall` — Add walls to the plan network already on the drawing and resolve every junction.
+- `balloon_add` — One ISO 6433 item reference: a numbered balloon, a leader, and a dot on
+- `batch_plot` — AutoCAD's PUBLISH for a PDF set, through `drawing_export_pdf(layout=…)`.
+- `block_create_from_entities` — Create a new block definition from existing entities in the drawing.
+- `block_define` — Create a block definition with attribute definitions from typed specs.
+- `block_explode` — Explode a block reference into its component entities, keeping its
+- `block_find_references` — Find all insert references to a specific block definition.
+- `block_get_attributes` — Get all attribute values from a block reference as {TAG: value} dict.
+- `block_insert` — Insert a block and optionally set attribute values.
+- `block_list` — List all block definitions in the drawing (name, origin, attribute count, entity count).
+- `block_set_attributes` — Update attribute values in a block reference.
+- `bom_extract` — Walk the INSERTs and return the ISO 7573 item rows. Never modifies the
+- `bom_table` — Draw the ISO 7573 item list as a real TABLE entity, 180 mm wide (the
+- `boundary_from_entities` — Chain the given entities into one closed polyline.
+- `boundary_trace` — AutoCAD's BOUNDARY/BPOLY: create a closed polyline around a seed point.
+- `cable_takeoff` — A cable takeoff: one row per electrical load, the shop's cable method made repeatable.
+- `cad_batch` — Execute an ordered list of tool calls in ONE round trip.
+- `centre_marks` — Centre marks on the CENTER layer, whose linetype carries ISO 128-23's dash pattern.
+- `checkpoint_create` — Store the drawing as it is now as a durable checkpoint, optionally labelled.
+- `checkpoint_list` — The active drawing's checkpoints, newest first, across restarts.
+- `checkpoint_restore` — Restore a durable checkpoint (see checkpoint_list).
+- `construction_clear` — Delete every entity on the CONSTRUCTION layer. Idempotent.
+- `construction_xline` — Create an infinite construction line on the CONSTRUCTION layer.
+- `data_extract` — The same rows `bom_extract` returns, written to a file.
+- `datum_feature` — Place a datum feature symbol (filled triangle + boxed letter).
+- `describe_tool` — Full schema, risk and examples of a tool (name) or several (names).
+- `dimension_aligned` — Create an aligned dimension that measures the true distance between two points.
+- `dimension_angular` — Create an angular dimension measuring the angle between two lines from a vertex.
+- `dimension_auto` — Dimension a part in one call: LINE runs, LWPOLYLINE edges per side, CIRCLE
+- `dimension_diameter` — Create a diameter dimension for a circle, optionally toleranced (e.g. ⌀20 H7).
+- `dimension_linear` — Create a linear dimension, optionally toleranced (ISO 129 or ISO 286 fit).
+- `dimension_radius` — Create a radius dimension for a circle or arc, optionally toleranced.
+- `dimstyle_create` — Create a dimension style: preset values first, then `overrides`.
+- `dimstyle_list` — Every DIMSTYLE table entry with the seventeen preset variables
+- `dimstyle_modify` — Change variables on an existing dimension style.
+- `dimstyle_set_current` — Set `$DIMSTYLE` and load the style's variables as the current DIM*
+- `document_activate` — Make one open document the active one; reports `previous`.
+- `document_close` — Close a document and report `saved`, `discarded_changes` and the new `active`.
+- `document_list` — Every open document with `name`, `path`, `active`, `saved` and
+- `drawing_apply_iso_layers` — Bootstrap a full ISO-conformant layer set with correct colors and lineweights.
+- `drawing_apply_standard` — One call for the common case: the standard's dimension style (created
+- `drawing_audit` — Audit the drawing: repair every fixable structural problem, and report it.
+- `drawing_close` — Close the active document. If save is True (default), the drawing is
+- `drawing_critique` — Run premium-quality checks. Returns zero issues for a clean drawing.
+- `drawing_deliver` — Create a hashed, validated delivery bundle and verify DXF save/reopen parity.
+- `drawing_diff` — Compare two revisions of one drawing by geometric signature (spec §10).
+- `drawing_export_dwg` — Write a real DWG — not a DXF under a .dwg name.
+- `drawing_export_dxf` — Export the current drawing as a DXF copy.
+- `drawing_export_pdf` — Export the current drawing (or a paper-space layout) to PDF.
+- `drawing_finalize` — Premium completion gate: runs BOTH the 8-step validator AND the premium critique focuses
+- `drawing_history` — The active drawing's mutating calls, newest first, from the durable
+- `drawing_info` — Get comprehensive metadata for the current drawing.
+- `drawing_new` — Create a new drawing, optionally from a template.
+- `drawing_open` — Open an existing DXF drawing file (DWG too, on the live COM backend).
+- `drawing_plan` — Commit a PlanSpec before any geometry is created.
+- `drawing_preflight` — Validate and normalize requirements before committing a drawing plan.
+- `drawing_properties_get` — The DWGPROPS dialog as data: `summary` (title, subject, author, keywords,
+- `drawing_properties_set` — Write DWGPROPS fields. Only the arguments given are touched; returns
+- `drawing_purge` — Purge all unused objects (layers, blocks, linetypes, styles) from the drawing.
+- `drawing_redo` — Reapply the operation you just undid.
+- `drawing_refine` — Run a bounded, transaction-safe critique/repair/re-critique loop.
+- `drawing_save` — Save the current drawing. Optionally specify a new path.
+- `drawing_save_as` — Save current drawing to a new path/format (DWG, DXF, or DWT template).
+- `drawing_scale_check` — Is the drawing to scale against the reference - or a schematic whose lengths
+- `drawing_settings` — Read or change common AutoCAD drawing settings by friendly name.
+- `drawing_template_list` — The templates `drawing_new(template=<name>)` can start from.
+- `drawing_template_save` — AutoCAD's SAVEAS → Drawing Template, on both engines.
+- `drawing_topology_check` — Topology of a line network (spec §11): dangling ends, near misses (end to end and
+- `drawing_understand` — One report on a drawing somebody else made, every claim with its evidence
+- `drawing_undo` — Undo the last drawing operation.
+- `drawing_verify_requirements` — Measure source requirements on the CAD geometry and say, per requirement,
+- `entity_array_polar` — Create a polar (circular) array of copies around a center point.
+- `entity_array_rectangular` — Create a rectangular array of copies. Returns info of all created copies.
+- `entity_batch_create` — Create multiple entities in a single call for better performance.
+- `entity_batch_modify` — Apply multiple modifications in a single call.
+- `entity_chamfer` — Bevel a corner with a chamfer line. Returns info on the new chamfer LINE.
+- `entity_change_space` — AutoCAD's CHSPACE: move entities across spaces, rescaled by the viewport.
+- `entity_copy` — Copy an entity and move the copy by (dx, dy, dz). Returns info of the new copy.
+- `entity_create_arc` — Create a circular arc. Angles are in degrees, measured counter-clockwise from the positive X axis.
+- `entity_create_block_ref` — Insert a block reference (instance of an existing block definition).
+- `entity_create_circle` — Create a circle at (cx, cy) with given radius.
+- `entity_create_ellipse` — Create an ellipse. major_x/major_y define the major axis vector from the center.
+- `entity_create_hatch` — Create a hatch fill pattern inside a closed boundary polygon.
+- `entity_create_line` — Create a line from (x1,y1) to (x2,y2). Returns entity info with handle.
+- `entity_create_mtext` — Create a multi-line text entity (MTEXT) with word-wrap at the specified width.
+- `entity_create_point` — Create a point marker entity at (x, y).
+- `entity_create_polyline` — Create a lightweight 2D polyline through the given points.
+- `entity_create_rectangle` — Create a closed rectangular polyline between two corner points.
+- `entity_create_revcloud` — Draw a revision cloud: a polyline whose every segment carries an arc.
+- `entity_create_spline` — Create a NURBS spline curve passing through the specified fit points.
+- `entity_create_table` — Create a native COM table or an explicitly-labelled ezdxf composite table.
+- `entity_create_text` — Create a single-line text entity (DTEXT/TEXT).
+- `entity_create_wipeout` — Create a WIPEOUT that hides drawing content behind its outline.
+- `entity_delete` — Permanently delete an entity by its handle.
+- `entity_delete_many` — Delete multiple entities in one call. Returns count of deleted entities.
+- `entity_edit_geometry` — Edit the defining geometry of an existing entity in place (no delete/recreate).
+- `entity_edit_text` — Edit an existing text label in place — change its content, height, rotation or position.
+- `entity_extend` — Extend `target` to meet `boundary`. If end_x/end_y is None, the target
+- `entity_fillet` — Round a corner with a tangent arc. Returns info on the new ARC entity
+- `entity_get` — Get all properties of a specific entity by its handle.
+- `entity_get_xdata` — Extended entity data as {app: [values]}. An app with no XDATA is simply absent.
+- `entity_list` — List entities in the drawing with optional type and layer filters.
+- `entity_mirror` — Mirror an entity across a line defined by two points. Returns the mirrored copy.
+- `entity_modify_where` — AutoCAD's QSELECT + CHPROP: one call for a whole set, not one row per entity.
+- `entity_move` — Move an entity by the specified displacement vector (dx, dy, dz).
+- `entity_offset` — Create a parallel copy of a line, circle, or polyline at the given distance.
+- `entity_rotate` — Rotate an entity around a base point by the specified angle.
+- `entity_scale` — Scale an entity uniformly from a base point.
+- `entity_select_smart` — Select entities by semantic predicate instead of memorising handles.
+- `entity_set_properties` — Change one or more properties of an entity (layer, color, linetype, lineweight, visibility).
+- `entity_set_xdata` — Replace the named app's XDATA on one entity; an empty list removes it.
+- `entity_trim` — Trim `target` against `cutter`, keeping the segment containing (keep_x, keep_y).
+- `gd_frame` — Draw an ISO 1101 feature control frame from LINE + TEXT primitives.
+- `gear_draw_helical_front_view` — Deterministic helical gear front view: full involute outline (40 pts/flank),
+- `gear_draw_section_aa` — Deterministic side cross-section of a gear created by gear_draw_*_front_view.
+- `gear_draw_spur_front_view` — Deterministic spur gear front view (no helix symbol).
+- `hatch_add_boundary` — Add one boundary path built from typed edges - an island inside the hatch.
+- `hatch_edit` — Edit an existing hatch in place.
+- `hatch_material` — Section-hatch a cut face with the pattern ISO 128-50 gives its material.
+- `hatch_set_gradient` — Fill a hatch with a gradient instead of a pattern.
+- `helix_3d` — Create one sampled spiral (3D polyline, NOT native HELIX) around WCS Z. Pitch is rise per turn. Ask before substituting for a native helix.
+- `image_attach` — Attach a raster underlay at the file's own aspect ratio. Both engines.
+- `keyway_draw_keyed_bore` — Bore + DIN 6885 keyway in front view. Auto-sizes keyway from bore if width/depth omitted.
+- `keyway_draw_section` — Side cross-section view of a keyed bore.
+- `layer_create` — Create a new layer with specified properties.
+- `layer_delete` — Delete a layer. The layer must have no entities. Layer '0' cannot be deleted.
+- `layer_freeze` — Freeze a layer (makes it invisible and unselectable, faster regeneration).
+- `layer_hide` — Turn off a layer (entities invisible but still processed in regeneration).
+- `layer_isolate` — Hide all layers except the specified one (layer isolation).
+- `layer_list` — List all layers with their properties (color, linetype, frozen, locked, visibility).
+- `layer_lock` — Lock a layer (entities visible but cannot be selected or modified).
+- `layer_merge` — AutoCAD's LAYMRG: every entity on `sources` moves to `target`, then the
+- `layer_modify` — Modify an existing layer's color, linetype, and/or lineweight.
+- `layer_rename` — AutoCAD's RENAME for a layer: the table entry and every reference to it.
+- `layer_set_current` — Set the active/current layer for new entities.
+- `layer_show` — Turn on a layer that was previously turned off.
+- `layer_state_delete` — Remove the named state's XRECORD. Layers themselves are untouched.
+- `layer_state_list` — Every state under `ACADMCP_LAYERSTATES` with its description and layer
+- `layer_state_restore` — Apply a saved state to the layers that still exist.
+- `layer_state_save` — Snapshot every layer's on/frozen/locked/color/linetype/lineweight/plot
+- `layer_thaw` — Thaw a frozen layer, making it visible and selectable again.
+- `layer_unlock` — Unlock a layer to allow entity selection and modification.
+- `layout_copy` — Copy a paper-space layout: page setup, plot settings and all geometry.
+- `layout_create` — Create a new paper-space layout tab.
+- `layout_delete` — Delete a paper-space layout and every entity on it.
+- `layout_list` — List all layout tabs (Model + paper-space layouts) and the current one.
+- `layout_rename` — Rename a paper-space layout. Entity handles are unaffected.
+- `layout_set_current` — Activate a layout tab and make it where new geometry goes.
+- `leader_create_mleader` — Create a native COM MLeader or an explicitly-labelled ezdxf composite.
+- `lift_to_model` — Give a foreign drawing our model records without moving anything.
+- `linetype_list` — Return the names of all linetypes currently loaded in the active drawing.
+- `linetype_load` — Load a single linetype safely.
+- `markup_ingest` — Bring red ink from a scanned print back into the drawing. Both engines.
+- `mech_dimension_part` — Every dimension the part and its features ask for, laid out without overlaps.
+- `mech_hole_pattern` — A hole pattern on any drawing - the part model is not required.
+- `mech_part_draw` — One part model - a turned profile or a plate outline plus typed features - drawn as views.
+- `mech_part_from_spec` — Several parts, their views and their dimensions, drawn inside one transaction.
+- `mech_part_inspect` — The `ACADMCP_MECH` payload a drawn part carries, decoded.
+- `mech_part_revise` — Edit a drawn part's model by path and rebuild its views in place, in one transaction.
+- `mech_view_add` — Another view of a part already on the drawing, laid out on its projection axis.
+- `mleaderstyle_create` — Create a multileader style: preset values first, then `overrides`.
+- `mleaderstyle_list` — Every MLEADERSTYLE with its four values on both engines
+- `nest_parts` — Cutting layout: the drawing's parts copied onto stock sheets with the least scrap.
+- `page_setup_apply` — AutoCAD's PAGESETUP as one call, on both engines.
+- `page_setup_list` — The page setup stored on each paper-space layout.
+- `pid_equipment_list` — Every equipment, valve and connector node with its ports and how many lines reach them.
+- `pid_from_spec` — Equipment, valves, instruments and connectors placed, then every line
+- `pid_graph` — Connectivity of the drawing as it *is*, not as it was drawn.
+- `pid_instrument_index` — Every instrument bubble with its ISA-5.1 reading and what it connects to.
+- `pid_line_draw` — Connect two ports with one LWPOLYLINE on the class's layer.
+- `pid_line_list` — Every P&ID line with its number, class, size/service/spec/insulation and endpoints.
+- `pid_project` — Read every sheet of a P&ID project with the pid_graph reader; nothing is modified.
+- `pid_symbol_insert` — Insert a catalogue symbol as a real block with TAG attributes and named ports.
+- `pid_symbol_list` — The symbols `pid_symbol_insert` can place, with their ports and variant options.
+- `pid_tag_parse` — ISA-5.1-2009 Table 4.1 as a grammar: first letter, modifier, readout and
+- `pipe_takeoff` — A pipe takeoff: topology from the P&ID, lengths from the layout, rows by room x service x diameter.
+- `plot_style_list` — The ctb files AutoCAD ships (`monochrome.ctb`, `acad.ctb`, `Grayscale.ctb`,
+- `point_from_snap` — Compute a deterministic snap point on an entity. Use this INSTEAD OF
+- `point_intersection` — Compute the intersection of two geometry entities (LINE-LINE, LINE-CIRCLE,
+- `point_tangent` — Compute the tangent point on a circle from an external point.
+- `revision_add` — Append one row to the revision block, creating the block on first use.
+- `section_line` — Draw the cutting-plane line and hand back the plane a section view consumes.
+- `selection_filter` — AutoCAD's QSELECT: filter the drawing by properties.
+- `selection_get` — Read the entities the user pre-selected in the AutoCAD viewport (COM backend only).
+- `selection_polygon` — Window or crossing selection against a polygon rather than a rectangle.
+- `selection_window` — AutoCAD's ssget window/crossing selection.
+- `sheet_frame` — ISO 5457 drawing frame for A4-A0: a 20 mm filing margin, 10 mm on the
+- `solid_boolean` — Boolean-combine two native 3D solids (COM backend, opt-in).
+- `solid_box` — Create a native 3D solid box (COM backend, opt-in).
+- `solid_cylinder` — Create a native 3D solid cylinder (COM backend, opt-in).
+- `solid_extrude` — Extrude a closed profile into a native 3D solid (COM backend, opt-in).
+- `solid_primitive` — Native WCS solid. Sphere: radius. Cone: base radius and height. Torus: major radius and smaller tube_radius. Wedge: length, width, height. C
+- `solid_revolve` — Revolve a closed profile around an axis into a native 3D solid (COM, opt-in).
+- `std_feature_draw` — Add a standard feature to geometry that already exists - a foreign drawing being finished.
+- `std_part_insert` — Define the part's block once, insert it, and write its `std_part` XDATA.
+- `std_part_list` — Catalogue rows with the dimensions a drawing needs, and their provenance.
+- `surface_texture` — Draw the 60° surface-texture vee with its annotation in the standard positions.
+- `system_about` — Get detailed information about AutoCAD MCP Pro capabilities and available tools.
+- `system_capabilities` — Return machine-readable support modes for the active backend.
+- `system_get_variable` — Get an AutoCAD system variable value.
+- `system_launch` — Connect to the application named by `CAD_PROGID` (attach if running,
+- `system_preferences_get` — The whitelisted `Preferences.*` values, enum values as names
+- `system_preferences_set` — Write one preference and report `old`, `new` and `changed`.
+- `system_prompt_message` — `Utility.Prompt`: tell the operator something where they are looking.
+- `system_set_variable` — Set an AutoCAD system variable (e.g. DIMSCALE, LTSCALE, MEASUREMENT).
+- `system_status` — Get full status of the AutoCAD MCP Pro server and backend connection.
+- `system_variable_describe` — What an AutoCAD system variable means, from an authored catalogue of 90.
+- `template_apply_layers` — Apply a standard layer set from a predefined template.
+- `template_list` — List all available layer templates and their contents.
+- `text_find_replace` — Replace text in TEXT, MTEXT and block attributes (ATTRIB and ATTDEF).
+- `text_set_background` — Mask what is behind an MTEXT so it stays readable over hatch or geometry.
+- `textstyle_create` — Create a text style.
+- `textstyle_list` — Every STYLE table entry and the one new TEXT/MTEXT will use.
+- `textstyle_set_current` — Set `$TEXTSTYLE`; `entity_create_text` / `entity_create_mtext` then
+- `titleblock_apply` — ISO 7200 title block, 180 mm wide, in the lower-right corner of any
+- `titleblock_apply_iso_a3` — ISO 7200 / A3 (420x297 mm) title block. Title text is used verbatim.
+- `transaction_begin` — Begin a transaction (undo mark).
+- `transaction_commit` — Commit the current transaction.
+- `transaction_rollback` — Rollback the current transaction to the point of transaction_begin.
+- `ucs_list` — The `world` row first, then every UCS table entry with origin and unit
+- `ucs_restore` — Live: `ActiveUCS` for a named entry; `world` runs `UCS World`, which is
+- `ucs_set` — Store a UCS table entry and make it current (AutoCAD's UCS command).
+- `user_pick_point` — `Utility.GetPoint`: returns the WCS `x`, `y` (`z`) the operator clicks.
+- `user_select` — Returns `handles` the operator picked — one with `mode="single"` (plus
+- `validation_check` — Run quality checks on the current drawing.
+- `view_named_list` — Every VIEW table entry with centre, height and width. No refusals.
+- `view_named_restore` — Live: zooms the active viewport to the saved window the way `-VIEW _R`
+- `view_named_save` — Store a VIEW table entry (AutoCAD's VIEW command). Same name replaces
+- `view_screenshot` — Capture a screenshot of the current drawing view.
+- `view_zoom_and_screenshot` — Zoom to extents (or window if coordinates given), then capture a screenshot.
+- `view_zoom_extents` — Zoom to show all entities in the drawing (fit drawing in viewport).
+- `view_zoom_window` — Zoom to display the specified rectangular window region.
+- `viewport_create` — Place a scaled model-space viewport on a paper-space layout.
+- `viewport_delete` — Delete a viewport.
+- `viewport_list` — List paper-space viewports: handle, geometry, scale and lock state.
+- `viewport_lock` — Lock or unlock a viewport's display scale.
+- `viewport_set_scale` — Rescale a viewport by adjusting its view height.
+- `weld_symbol` — Draw an ISO 2553 weld annotation: reference line, identification line, symbol, dimensions.
+- `xref_attach` — Attach an external reference and insert it once. Both engines.
+- `xref_manage` — One operation on one external reference.

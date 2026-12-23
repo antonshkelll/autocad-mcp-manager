@@ -34,9 +34,13 @@ from contextlib import asynccontextmanager
 home=root.parent
 work=Path.home()/'autocad-mcp-workspace'
 key='autocad-engineering'
+SOLIDS="solid_box solid_cylinder solid_extrude solid_revolve solid_boolean solid_primitive helix_3d".split()
+ARCH="arch_wall arch_opening arch_stair arch_grid arch_room arch_plan_from_spec arch_schedule arch_rooms_detect arch_dimension_chains".split()
 def env_for(folder,backend,edit):
  if ',' in str(folder):raise ValueError('Путь содержит запятую. Выберите профиль без запятой.')
- return dict(AUTOCAD_MCP_BACKEND=backend,ALLOWED_PATHS=str(folder),READ_ONLY=str(not edit).lower(),CAD_LAUNCH='never',CAD_SEAT='guard',LISP_POLICY='off',TOOL_DENYLIST='system_run_command,system_run_lisp',TOOL_PACKS='all',DISCOVERY_MODE='search',MCP_CLIENT='desktop',FASTMCP_SHOW_SERVER_BANNER='false')
+ live=edit and backend=='com'
+ pins=['drawing_info','entity_list','cad_batch','layer_list','system_capabilities']+(ARCH if edit else [])+(SOLIDS if live else [])
+ return dict(ENABLE_3D=str(live).lower(),DISCOVERY_PINNED=','.join(pins),AUTOCAD_MCP_BACKEND=backend,ALLOWED_PATHS=str(folder),READ_ONLY=str(not edit).lower(),CAD_LAUNCH='never',CAD_SEAT='guard',LISP_POLICY='off',TOOL_DENYLIST='system_run_command,system_run_lisp',TOOL_PACKS='all',DISCOVERY_MODE='search',MCP_CLIENT='desktop',FASTMCP_SHOW_SERVER_BANNER='false')
 def entry(edit,backend):
  return dict(command=str(root/'python.exe'),args=['-X','utf8',str(root/'bridge.py')],env=env_for(work,backend,edit))
 rows=[]
@@ -111,7 +115,7 @@ def previous_install(old):
  bridge=exe.with_name('bridge.py') if exe.name else None
  if exe.name!='python.exe' or exe.parent.name!='runtime' or exe.parent.parent.parent!=home.parent:return False
  if old.get('args')!=['-X','utf8',str(bridge)]:return False
- try:return hashlib.sha256(bridge.read_bytes()).hexdigest()=='f27c69aea01769980fd7c2b2343be7cf0ce4551f3b576980872711b8bb40ae35'
+ try:return hashlib.sha256(bridge.read_bytes()).hexdigest() in ('891080a45aaffd2d821cdbf9fdadc60d71513220c6bcd88c66a2ca6c6f8b741b','f27c69aea01769980fd7c2b2343be7cf0ce4551f3b576980872711b8bb40ae35')
  except OSError:return False
 
 def change(action):
@@ -151,7 +155,7 @@ def parse(raw):
  return d
 def finish(code,text):
  record(code,text)
- report='AutoCAD MCP Manager Version 3    '+time.strftime('%d.%m.%Y %H:%M')+'\n\n'+'\n'.join(rows)+'\n\nТест DXF выполняется отдельно. Запись в DWG и запрос из чата не проверяются.'
+ report='AutoCAD MCP Manager Version 4    '+time.strftime('%d.%m.%Y %H:%M')+'\n\n'+'\n'.join(rows)+'\n\nТест DXF выполняется отдельно. Запись в DWG и запрос из чата не проверяются.'
  (home/'report.txt').write_text(report,encoding='utf-8-sig')
  say('RESULT '+code)
 def run():
@@ -198,7 +202,7 @@ def run():
    say(type(e).__name__)
    return finish('NOCAD','Откройте копию DWG в AutoCAD, завершите команды и повторите проверку.')
   if not attached():return finish('NOCLIENT','Связь с Claude потеряна')
-  finish('PASS','Claude запросил инструменты. Менеджер прочитал DWG через MCP.')
+  finish('EDIT' if edit else 'PASS','Claude запросил инструменты. Менеджер прочитал DWG через MCP.')
 try:
  action=sys.argv[1]
  if action=='install':install()
