@@ -1,5 +1,5 @@
 ﻿Add-Type -AssemblyName PresentationFramework
-$a=[Reflection.Assembly]::LoadFile((Resolve-Path AutoCAD-MSP-Manager.exe).Path)
+$a=[Reflection.Assembly]::LoadFile((Resolve-Path AutoCAD-MCP-Manager.exe).Path)
 $w=[Windows.Markup.XamlReader]::Load($a.GetManifestResourceStream('ui.xaml'))
 $g=$w.Content
 $w.Content=$null

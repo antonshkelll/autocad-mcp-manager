@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 380" width="1280" height="380" role="img" aria-label="AutoCAD MSP Manager">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 380" width="1280" height="380" role="img" aria-label="AutoCAD MCP Manager">
   <rect width="1280" height="380" fill="#170b10"/>
   <rect x="8" y="8" width="1264" height="364" rx="30" fill="#241017"/>
   <text x="48" y="74" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="600" fill="#ff435b">Инженерные инструменты · Windows</text>
-  <text x="46" y="134" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="50" font-weight="700" letter-spacing="-1.5" fill="#f5f5f7">AutoCAD MSP Manager</text>
+  <text x="46" y="134" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="50" font-weight="700" letter-spacing="-1.5" fill="#f5f5f7">AutoCAD MCP Manager</text>
  <g font-family="Segoe UI,Arial,sans-serif">
  <text x="48" y="185" fill="#c6bcc2" font-size="26">Подключение Claude Desktop к AutoCAD</text>
  <text x="48" y="273" font-size="21" fill="#c6bcc2">C# · Python · MCP · DXF</text>

@@ -8,7 +8,7 @@ from fastmcp.server.middleware import Middleware
 class Connection(Middleware):
  async def on_list_tools(self,context,call_next):
   result=await call_next(context)
-  if os.getenv('MSP_CLIENT')=='desktop' and result:
+  if os.getenv('MCP_CLIENT')=='desktop' and result:
    try:
     info=context.fastmcp_context.session.client_params.clientInfo
     if 'claude' in info.name.lower():

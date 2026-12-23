@@ -36,7 +36,7 @@ work=Path.home()/'autocad-mcp-workspace'
 key='autocad-engineering'
 def env_for(folder,backend,edit):
  if ',' in str(folder):raise ValueError('Путь содержит запятую. Выберите профиль без запятой.')
- return dict(AUTOCAD_MCP_BACKEND=backend,ALLOWED_PATHS=str(folder),READ_ONLY=str(not edit).lower(),CAD_LAUNCH='never',CAD_SEAT='guard',LISP_POLICY='off',TOOL_DENYLIST='system_run_command,system_run_lisp',TOOL_PACKS='all',DISCOVERY_MODE='search',MSP_CLIENT='desktop',FASTMCP_SHOW_SERVER_BANNER='false')
+ return dict(AUTOCAD_MCP_BACKEND=backend,ALLOWED_PATHS=str(folder),READ_ONLY=str(not edit).lower(),CAD_LAUNCH='never',CAD_SEAT='guard',LISP_POLICY='off',TOOL_DENYLIST='system_run_command,system_run_lisp',TOOL_PACKS='all',DISCOVERY_MODE='search',MCP_CLIENT='desktop',FASTMCP_SHOW_SERVER_BANNER='false')
 def entry(edit,backend):
  return dict(command=str(root/'python.exe'),args=['-X','utf8',str(root/'bridge.py')],env=env_for(work,backend,edit))
 rows=[]
@@ -49,7 +49,7 @@ async def connect(folder,backend='ezdxf',alt=False,readonly=False):
  from mcp.client.stdio import stdio_client
  e=entry(not readonly,backend)
  env=env_for(folder,backend,not readonly)
- env.update(MSP_CLIENT='check',AUTOCAD_MCP_ALLOWED_DIRS=str(folder),AUTOCAD_MCP_READ_ONLY='1')
+ env.update(MCP_CLIENT='check',AUTOCAD_MCP_ALLOWED_DIRS=str(folder),AUTOCAD_MCP_READ_ONLY='1')
  args=['-X','utf8','-m','autocad_mcp.server'] if alt else e['args']
  with open(os.devnull,'w') as err:
   async with stdio_client(StdioServerParameters(command=e['command'],args=args,env={**os.environ,**env}),errlog=err) as streams:
@@ -105,6 +105,15 @@ def attached():
   h=win32api.OpenProcess(0x410,False,pid)
   return Path(win32process.GetModuleFileNameEx(h,0)).resolve()==Path(sys.executable).resolve() and engine==backend and count>0 and win32process.GetProcessTimes(h)['CreationTime'].timestamp()<=t+1
  except Exception:return False
+def previous_install(old):
+ if not isinstance(old,dict) or not isinstance(old.get('command'),str):return False
+ exe=Path(old['command'])
+ bridge=exe.with_name('bridge.py') if exe.name else None
+ if exe.name!='python.exe' or exe.parent.name!='runtime' or exe.parent.parent.parent!=home.parent:return False
+ if old.get('args')!=['-X','utf8',str(bridge)]:return False
+ try:return hashlib.sha256(bridge.read_bytes()).hexdigest()=='f27c69aea01769980fd7c2b2343be7cf0ce4551f3b576980872711b8bb40ae35'
+ except OSError:return False
+
 def change(action):
  cfg.parent.mkdir(parents=True,exist_ok=True)
  raw=cfg.read_bytes() if cfg.exists() else None
@@ -112,7 +121,7 @@ def change(action):
  servers=doc.setdefault('mcpServers',{})
  old=servers.get(key)
  exe=str(root/'python.exe')
- if key in servers and (not isinstance(old,dict) or old.get('command')!=exe or old.get('args')!=entry(False,'com')['args']):raise ValueError('Имя сервера занято. Настройки не изменены.')
+ if key in servers and not previous_install(old) and (not isinstance(old,dict) or old.get('command')!=exe or old.get('args')!=entry(False,'com')['args']):raise ValueError('Имя сервера занято. Настройки не изменены.')
  if action=='remove':
   if key not in servers:return
   del servers[key]
@@ -121,7 +130,7 @@ def change(action):
   servers[key]=entry(edit,backend)
  if old==servers.get(key):return
  if raw is not None:
-  backup=cfg.with_name(cfg.name+'.msp-'+str(time.time_ns())+'.bak')
+  backup=cfg.with_name(cfg.name+'.mcp-'+str(time.time_ns())+'.bak')
   with backup.open('xb') as bak:bak.write(raw)
   say('Копия настроек — '+str(backup))
  with tempfile.NamedTemporaryFile(dir=cfg.parent,delete=False) as f:
@@ -142,7 +151,7 @@ def parse(raw):
  return d
 def finish(code,text):
  record(code,text)
- report='AutoCAD MSP Manager Version 3    '+time.strftime('%d.%m.%Y %H:%M')+'\n\n'+'\n'.join(rows)+'\n\nТест DXF выполняется отдельно. Запись в DWG и запрос из чата не проверяются.'
+ report='AutoCAD MCP Manager Version 3    '+time.strftime('%d.%m.%Y %H:%M')+'\n\n'+'\n'.join(rows)+'\n\nТест DXF выполняется отдельно. Запись в DWG и запрос из чата не проверяются.'
  (home/'report.txt').write_text(report,encoding='utf-8-sig')
  say('RESULT '+code)
 def run():
@@ -168,7 +177,7 @@ def run():
    if cfg.is_symlink() or cfg.parent.is_symlink() or cfg.parent.is_junction():raise ValueError('link')
    doc=parse(cfg.read_bytes() if cfg.exists() else None)
    old=doc.get('mcpServers',{}).get(key)
-   edit=action=='write' or (action=='apply' and any(old==entry(True,b) for b in ('ezdxf','com')))
+   edit=action=='write' or (action=='apply' and (any(old==entry(True,b) for b in ('ezdxf','com')) or (previous_install(old) and old.get('env',{}).get('READ_ONLY')=='false')))
    if not configured():
     change('write' if edit else 'read')
     (root/'handshake.json').unlink(missing_ok=True)

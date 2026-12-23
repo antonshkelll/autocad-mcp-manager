@@ -11,7 +11,7 @@ using System.Threading;
 using System.Text;
 using System.Security.Cryptography;
 class Manager {
- static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),home=local+@"\AutoCAD MSP Manager 2",root,journal,cfg,verdict;
+ static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),home=local+@"\AutoCAD MCP Manager 2",root,journal,cfg,verdict;
  static bool busy,mock,com;
  static Window w;
  static T Get<T>(string n){return (T)w.FindName(n);}
@@ -96,7 +96,7 @@ class Manager {
  if(busy)return;
  bool repair=act=="fix",remove=act=="remove";
  if((repair||remove)&&Process.GetProcessesByName("claude").Length>0){MessageBox.Show("Сначала выйдите из Claude через значок в трее.");return;}
- if((repair||remove||act=="write")&&MessageBox.Show(act=="write"?"Разрешить Claude редактировать чертежи? Сначала используйте копию DWG.":remove?"Удалить среду и подключение? Отчёты и резервные копии останутся.":"Установить компоненты заново и проверить подключение?","AutoCAD MSP Manager",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+ if((repair||remove||act=="write")&&MessageBox.Show(act=="write"?"Разрешить Claude редактировать чертежи? Сначала используйте копию DWG.":remove?"Удалить среду и подключение? Отчёты и резервные копии останутся.":"Установить компоненты заново и проверить подключение?","AutoCAD MCP Manager",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
  busy=true;verdict="";
  Get<Button>("go").IsEnabled=Get<Button>("menu").IsEnabled=false;Get<Button>("go").Content="Проверяем…";Get<ProgressBar>("bar").IsIndeterminate=true;
  ThreadPool.QueueUserWorkItem(delegate{
@@ -126,8 +126,8 @@ class Manager {
  [STAThread] static void Main(string[] args){
  try{
  mock=args.Length==1&&args[0]=="--selftest";
- bool first;using(var mutex=new Mutex(true,mock?"Local\\CADMSPTest3":"Local\\CADMSPManager02",out first)){
- if(!first){MessageBox.Show("Закройте предыдущее окно AutoCAD MSP Manager и запустите эту версию снова.");return;}
+ bool first;using(var mutex=new Mutex(true,mock?"Local\\CADMCPTest3":"Local\\CADMCPManager02",out first)){
+ if(!first){MessageBox.Show("Закройте предыдущее окно AutoCAD MCP Manager и запустите эту версию снова.");return;}
  w=(Window)XamlReader.Load(Res("ui.xaml"));
  if(mock)home=Path.Combine(Path.GetTempPath(),"CAD-Test-"+Guid.NewGuid());
  Safe(home);Directory.CreateDirectory(home);root=home+@"\runtime";journal=home+@"\manager.log";
@@ -142,6 +142,6 @@ class Manager {
  Get<Button>("go").Click+=(s,e)=>Start("apply");
  if(mock)w.Loaded+=(s,e)=>Start("apply");
  w.Closing+=(s,e)=>{e.Cancel=busy;};w.ShowDialog();}
- }catch(Exception ex){if(!mock)MessageBox.Show(ex.Message,"AutoCAD MSP Manager");Environment.ExitCode=1;}
+ }catch(Exception ex){if(!mock)MessageBox.Show(ex.Message,"AutoCAD MCP Manager");Environment.ExitCode=1;}
  }
 }

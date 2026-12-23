@@ -21,7 +21,7 @@
 
 ```powershell
 .\build.ps1
-Get-FileHash .\AutoCAD-MSP-Manager.exe -Algorithm SHA256
+Get-FileHash .\AutoCAD-MCP-Manager.exe -Algorithm SHA256
 python -X utf8 testconfig.py
 ```
 
@@ -30,7 +30,7 @@ python -X utf8 testconfig.py
 ## Как проверить релиз
 
 ```powershell
-$p = Start-Process .\AutoCAD-MSP-Manager.exe -ArgumentList '--selftest' -PassThru -Wait -WindowStyle Hidden
+$p = Start-Process .\AutoCAD-MCP-Manager.exe -ArgumentList '--selftest' -PassThru -Wait -WindowStyle Hidden
 $p.ExitCode
 ```
 
