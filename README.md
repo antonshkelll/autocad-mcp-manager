@@ -1,7 +1,7 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/autocad-dark.svg"><img src="assets/autocad-light.svg" width="100%" alt="AutoCAD MCP Manager"></picture>
 
 <p align="center">
-  <a href="https://github.com/antonshkelll/autocad-mcp-manager/releases/latest/download/AutoCAD-MCP-Manager.exe"><img src="assets/download.svg" width="265" alt="Скачать установщик"></a>
+  <a href="https://github.com/antonshkelll/autocad-mcp-manager/releases/download/version-4/AutoCAD-MCP-Manager.exe?build=b84fe59"><img src="assets/download.svg" width="265" alt="Скачать установщик"></a>
   &nbsp;
   <a href="docs/guide.md"><img src="assets/guide.svg" width="316" alt="Инструкция для заказчика"></a>
 </p>

@@ -2,7 +2,7 @@
 
 [Как включить 3D](#3d) · [Каталог инструментов](tools.md) · [Проверки и ограничения](tests.md)
 
-[**Скачать установщик для Windows**](https://github.com/antonshkelll/autocad-mcp-manager/releases/latest/download/AutoCAD-MCP-Manager.exe) · [Вернуться на страницу проекта](../README.md)
+[**Скачать установщик для Windows**](https://github.com/antonshkelll/autocad-mcp-manager/releases/download/version-4/AutoCAD-MCP-Manager.exe?build=b84fe59) · [Вернуться на страницу проекта](../README.md)
 
 <a id="native"></a>
 ## Построение по сечениям и траектории в AutoCAD 2021
@@ -46,7 +46,7 @@ LOFT принимает от 2 до 64 разных замкнутых плос�
 
 1. Сохраните работу. Сделайте копию DWG, например «Проверка.dwg», и откройте её в AutoCAD. Если открыто несколько вкладок, выберите нужную. Завершите активную команду и закройте диалоговые окна.
 2. Убедитесь, что Claude Desktop открыт. Если уже запущено другое окно менеджера, закройте его.
-3. Нажмите [**«Скачать установщик»**](https://github.com/antonshkelll/autocad-mcp-manager/releases/latest/download/AutoCAD-MCP-Manager.exe). Нужен один файл **AutoCAD-MCP-Manager.exe**. Регистрация на GitHub и скачивание архива с исходниками не требуются.
+3. Нажмите [**«Скачать установщик»**](https://github.com/antonshkelll/autocad-mcp-manager/releases/download/version-4/AutoCAD-MCP-Manager.exe?build=b84fe59). Нужен один файл **AutoCAD-MCP-Manager.exe**. Регистрация на GitHub и скачивание архива с исходниками не требуются.
 4. Откройте «Загрузки» и дважды нажмите на файл. Установщик пока без цифровой подписи. Если Windows блокирует его или вы не уверены в происхождении файла, остановитесь и обратитесь к специалисту. Не отключайте защиту компьютера.
 5. Нажмите большую синюю кнопку **«Проверить»** один раз. Подождите несколько минут. В это время программа устанавливает компоненты и создаёт отдельный тестовый чертёж. Не закрывайте окно до результата.
 
@@ -186,4 +186,4 @@ LOFT принимает от 2 до 64 разных замкнутых плос�
 
 Для справки, рабочая папка менеджера — `%LOCALAPPDATA%\AutoCAD MCP Manager 4`. Среда Version 3 остаётся в своей папке. Не храните чертежи внутри подпапки `runtime`, поскольку она заменяется при восстановлении.
 
-[Скачать установщик](https://github.com/antonshkelll/autocad-mcp-manager/releases/latest/download/AutoCAD-MCP-Manager.exe) · [О проекте](../README.md)
+[Скачать установщик](https://github.com/antonshkelll/autocad-mcp-manager/releases/download/version-4/AutoCAD-MCP-Manager.exe?build=b84fe59) · [О проекте](../README.md)
