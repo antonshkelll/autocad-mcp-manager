@@ -11,7 +11,7 @@ using System.Threading;
 using System.Text;
 using System.Security.Cryptography;
 class Manager {
- static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),home=local+@"\AutoCAD MCP Manager 4",root,journal,cfg,verdict;
+ static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),home=local+@"\AutoCAD MCP Manager 5",root,journal,cfg,verdict;
  static bool busy,mock,com;
  static Window w;
  static T Get<T>(string n){return (T)w.FindName(n);}
@@ -25,7 +25,7 @@ class Manager {
  if(s.StartsWith("RESULT "))verdict=s.Substring(7);
  if(s=="STEP DXF")Show("Проверяем чертёж","Создаём тестовую деталь и сверяем размеры в отдельном DXF. Ваш DWG не изменяется.","Экспорт DXF и PDF");
  if(s=="STEP CONFIG")Show("Проверяем Claude","Сверяем настройки и ответ локального сервера.","Claude Desktop");
- if(s=="STEP CAD")Show("Проверяем AutoCAD","Читаем сведения об открытом DWG через MCP.","Только чтение");
+ if(s=="STEP CAD")Show("Проверяем окно AutoCAD","Ищем .dwg в заголовке.","Без чтения чертежа");
  if(s.Contains("/81 "))Show("Готовим подключение","Загружаем и проверяем компоненты. Это нужно только при первой установке или восстановлении.",s.Split(' ')[0]);
  lock(w){try{File.AppendAllText(journal,DateTime.Now+" "+s+"\r\n",Encoding.UTF8);}catch{}}
  }
@@ -51,12 +51,23 @@ class Manager {
  if(BitConverter.ToString(alg.ComputeHash(f)).Replace("-","").ToLowerInvariant()!=line.Substring(0,64))throw new IOException("Нарушена целостность библиотек.");
  });}
  }
+ static bool HasDrawing(){
+ foreach(var proc in Process.GetProcessesByName("acad"))using(proc){
+ try{if(System.Text.RegularExpressions.Regex.IsMatch(proc.MainWindowTitle,@"(?i)\.dwg(?=[*\]\s)]|$)"))return true;}
+ catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}
+ }
+ return false;
+ }
  static void Run(string dir,string act){
  string name="check-"+Guid.NewGuid()+".py",path=Path.Combine(dir,name);
  try{
  using(var from=Res("manager.py"))using(var to=File.Open(path,FileMode.CreateNew,FileAccess.Write))from.CopyTo(to);
  var info=new ProcessStartInfo(dir+@"\python.exe","-B -X utf8 "+name+" "+act+" \""+cfg+"\" "+(com?"com":"ezdxf")){
  WorkingDirectory=dir,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
+ if(!mock&&(act=="apply"||act=="read"||act=="write")){
+ info.EnvironmentVariables["QUICK_DWG"]=HasDrawing()?"1":"0";
+ info.EnvironmentVariables["QUICK_CLAUDE"]=Process.GetProcessesByName("claude").Length>0?"1":"0";
+ }
  using(var p=new Process{StartInfo=info}){
  p.OutputDataReceived+=(s,e)=>Log(e.Data);p.ErrorDataReceived+=(s,e)=>Log(e.Data);
  p.Start();p.BeginOutputReadLine();p.BeginErrorReadLine();
@@ -66,7 +77,7 @@ class Manager {
  }}finally{File.Delete(path);}
  }
  static void InstallSkill(string dir){
- foreach(string name in new[]{"spds-autocad.zip","spds_bridge.py","native_bridge.py"}){
+ foreach(string name in new[]{"attribution.zip","spds-autocad.zip","spds_bridge.py","native_bridge.py"}){
  string target=Path.Combine(dir,name);Safe(target);
  using(var input=Res(name)){
  if(File.Exists(target)){
@@ -82,17 +93,17 @@ class Manager {
  }
  }
  static void Bundle(bool remove){
- string p=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),@"Autodesk\ApplicationPlugins\CadMcp4.bundle");
- if(mock)p=home+@"\CadMcp4.bundle";
+ string p=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),@"Autodesk\ApplicationPlugins\CadMcp5.bundle");
+ if(mock)p=home+@"\CadMcp5.bundle";
  Safe(p);Safe(p+@"\Contents");
  if(!remove)Directory.CreateDirectory(p+@"\Contents");
- foreach(var n in new[]{"CadMcp4.dll","PackageContents.xml"}){
+ foreach(var n in new[]{"CadMcp5.dll","PackageContents.xml"}){
  string path=p+(n.EndsWith(".dll")?@"\Contents\":@"\")+n;
  Safe(path);
  using(var src=Res(n)){
  if(File.Exists(path)){
  using(var sha=SHA256.Create())using(var current=File.OpenRead(path)){
- if(!Convert.ToBase64String(sha.ComputeHash(src)).Equals(Convert.ToBase64String(sha.ComputeHash(current))))throw new IOException("Конфликт файлов CadMcp4.bundle. Проверьте папку расширения.");
+ if(!Convert.ToBase64String(sha.ComputeHash(src)).Equals(Convert.ToBase64String(sha.ComputeHash(current))))throw new IOException("Конфликт файлов CadMcp5.bundle. Проверьте папку расширения.");
  }
  if(remove)File.Delete(path);
  }else if(!remove){
@@ -118,11 +129,11 @@ class Manager {
  static void Outcome(){
  string detail="Подробности в меню •••";
  switch(verdict){
- case "EDIT":Show("Чтение DWG проверено","Разрешены 3D и редактирование. Проверьте создание тела на копии чертежа.","Проверка не изменяла DWG");break;
- case "PASS":Show("Подключено для чтения","Claude запросил инструменты. Менеджер прочитал открытый DWG через MCP.","Проверка пройдена");break;
+ case "EDIT":Show("DWG обнаружен","В настройках разрешены 3D и редактирование. Доступ к файлу не проверялся.","Проверка по заголовку окна");break;
+ case "PASS":Show("DWG обнаружен","В настройках включено только чтение. Содержимое файла не проверялось.","Проверка по заголовку окна");break;
  case "RESTART":case "OFFRESTART":Show("Перезапустите Claude","Выйдите из Claude через трей. Для новых 3D-команд сохраните DWG и перезапустите также AutoCAD 2021.",verdict=="RESTART"?"После перезапуска откройте копию DWG":"Пока настроен только DXF. AutoCAD COM не найден.");break;
  case "NOCLIENT":Show("Нет ответа Claude","Полностью закройте Claude через значок в трее и откройте снова. Затем повторите проверку.",detail);break;
- case "NOCAD":Show("Нет ответа AutoCAD","Откройте копию DWG в AutoCAD. Завершите текущую команду и повторите проверку.",detail);break;
+ case "NOCAD":Show("DWG не обнаружен","Откройте DWG в AutoCAD. В заголовке окна должно быть видно расширение .dwg.","Доступ к чертежу не запрашивался");break;
  case "CONFIG":Show("Проверьте настройки Claude","Не удалось безопасно настроить подключение. Закройте Claude и повторите проверку.",detail);break;
  case "ABSENT":Show("Откройте Claude Desktop","Войдите в Claude Desktop. Если программы нет, скачайте её через меню •••.","Автономный тест пройден");break;
  case "DEMO":Show("Тест DXF пройден","Два сервера проверили геометрию. Пример PDF доступен в меню •••.","Связь с Claude и AutoCAD не проверялась");break;
@@ -142,12 +153,12 @@ class Manager {
  string store=local+@"\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude",classic=Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)+@"\Claude";
  string file=@"\claude_desktop_config.json";
  cfg=(File.Exists(store+file)||(!File.Exists(classic+file)&&Directory.Exists(store))?store:classic)+file;
- com=Type.GetTypeFromProgID("AutoCAD.Application")!=null;
+ com=true;
  if(mock){cfg=home+@"\mock.json";File.WriteAllText(cfg,"{\"preferences\":{\"sample\":true}}");com=false;}
  if(remove&&!Directory.Exists(root))throw new IOException("Среда ещё не установлена.");
  Prepare(repair);
  if(mock){Bundle(false);Bundle(true);}
- else if(!remove&&act!="demo"&&(Type.GetTypeFromProgID("AutoCAD.Application.24")!=null||Type.GetTypeFromProgID("AutoCAD.Application.24.0")!=null))Bundle(false);
+ else if(!remove&&act!="demo"&&(repair||!File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),@"Autodesk\ApplicationPlugins\CadMcp5.bundle\Contents\CadMcp5.dll"))))Bundle(false);
  if(mock){
  Run(root,"apply");if(verdict!="OFFRESTART")throw new IOException("Config test failed "+verdict);
  Run(root,"apply");if(verdict!="NOCLIENT")throw new IOException("Client check failed "+verdict);

@@ -1,4 +1,4 @@
-# AutoCAD MCP Manager · Version 4
+# AutoCAD MCP Manager · Version 5
 
 Снимок каталога для режима COM с редактированием. Проверены описания параметров, выполнение зависит от AutoCAD и чертежа. Используйте имя в запросе к Claude.
 
@@ -44,6 +44,7 @@
 - `checkpoint_create` — Store the drawing as it is now as a durable checkpoint, optionally labelled.
 - `checkpoint_list` — The active drawing's checkpoints, newest first, across restarts.
 - `checkpoint_restore` — Restore a durable checkpoint (see checkpoint_list).
+- `collision_check` — Передай от 2 до 128 handle тел, включая препятствия. pairs содержит пересекающиеся пары. Проверяются только перечисленные тела, без контроля
 - `construction_clear` — Delete every entity on the CONSTRUCTION layer. Idempotent.
 - `construction_xline` — Create an infinite construction line on the CONSTRUCTION layer.
 - `data_extract` — The same rows `bom_extract` returns, written to a file.
@@ -62,6 +63,7 @@
 - `document_activate` — Make one open document the active one; reports `previous`.
 - `document_close` — Close a document and report `saved`, `discarded_changes` and the new `active`.
 - `document_list` — Every open document with `name`, `path`, `active`, `saved` and
+- `door_3d` — Дверь для готового проёма в мм. Начало XYZ слева снизу спереди. Ширина X, глубина Y, высота Z. Три бруска и закрытое полотно. После проверки
 - `drawing_apply_iso_layers` — Bootstrap a full ISO-conformant layer set with correct colors and lineweights.
 - `drawing_apply_standard` — One call for the common case: the standard's dimension style (created
 - `drawing_audit` — Audit the drawing: repair every fixable structural problem, and report it.
@@ -94,6 +96,7 @@
 - `drawing_understand` — One report on a drawing somebody else made, every claim with its evidence
 - `drawing_undo` — Undo the last drawing operation.
 - `drawing_verify_requirements` — Measure source requirements on the CAD geometry and say, per requirement,
+- `engineering_help` — Перед 3D-построением прочитай русские инструкции. Уточни единицы, размеры, ограничения и положение.
 - `entity_array_polar` — Create a polar (circular) array of copies around a center point.
 - `entity_array_rectangular` — Create a rectangular array of copies. Returns info of all created copies.
 - `entity_batch_create` — Create multiple entities in a single call for better performance.
@@ -175,6 +178,7 @@
 - `lift_to_model` — Give a foreign drawing our model records without moving anything.
 - `linetype_list` — Return the names of all linetypes currently loaded in the active drawing.
 - `linetype_load` — Load a single linetype safely.
+- `loft_from_profiles` — LOFT без готовых контуров. Дай 2–64 сечения [X,Y,Z,радиус] по возрастанию Z. Сверь expected=[длина,ширина,высота]. После согласования повтор
 - `markup_ingest` — Bring red ink from a scanned print back into the drawing. Both engines.
 - `mech_dimension_part` — Every dimension the part and its features ask for, laid out without overlaps.
 - `mech_hole_pattern` — A hole pattern on any drawing - the part model is not required.
@@ -185,6 +189,8 @@
 - `mech_view_add` — Another view of a part already on the drawing, laid out on its projection axis.
 - `mleaderstyle_create` — Create a multileader style: preset values first, then `overrides`.
 - `mleaderstyle_list` — Every MLEADERSTYLE with its four values on both engines
+- `model_screenshot` — Сними текущий вид DWG для визуальной проверки. Не меняет масштаб. Перед вызовом получи разрешение на передачу изображения модели в чат.
+- `model_validation` — Проверь общие размеры XYZ по мировым осям для выбранных объектов. expected берётся из ТЗ. Сообщи расхождения и непроверенные требования. Это
 - `nest_parts` — Cutting layout: the drawing's parts copied onto stock sheets with the least scrap.
 - `page_setup_apply` — AutoCAD's PAGESETUP as one call, on both engines.
 - `page_setup_list` — The page setup stored on each paper-space layout.
@@ -203,6 +209,7 @@
 - `point_from_snap` — Compute a deterministic snap point on an entity. Use this INSTEAD OF
 - `point_intersection` — Compute the intersection of two geometry entities (LINE-LINE, LINE-CIRCLE,
 - `point_tangent` — Compute the tangent point on a circle from an external point.
+- `profile_3d` — Создай круг в плоскости XY с центром [X,Y,Z] и радиусом. Сначала предпросмотр. После согласования apply=true. Для LOFT передай полученный ha
 - `revision_add` — Append one row to the revision block, creating the block on first use.
 - `section_line` — Draw the cutting-plane line and hand back the plane a section view consumes.
 - `selection_filter` — AutoCAD's QSELECT: filter the drawing by properties.
@@ -212,16 +219,18 @@
 - `sheet_frame` — ISO 5457 drawing frame for A4-A0: a 20 mm filing margin, 10 mm on the
 - `solid_boolean` — Boolean-combine two native 3D solids (COM backend, opt-in).
 - `solid_box` — Create a native 3D solid box (COM backend, opt-in).
-- `solid_chamfer` — AutoCAD 2021: edit in place. Use an edge/face pair from solid_edges and two positive distances.
+- `solid_chamfer` — Сними фаску по двум расстояниям. Выбери ребро и смежную грань из solid_edges.
 - `solid_cylinder` — Create a native 3D solid cylinder (COM backend, opt-in).
-- `solid_edges` — AutoCAD 2021: list edge/face pairs per 3DSOLID handle. Re-read after every modification. Never guess indices.
+- `solid_edges` — Получи пары ребро и грань для тела. Повторяй после каждой правки.
 - `solid_extrude` — Extrude a closed profile into a native 3D solid (COM backend, opt-in).
-- `solid_fillet` — AutoCAD 2021: edit one edge in place. First call solid_edges; confirm ambiguous selections with user.
-- `solid_loft` — AutoCAD 2021: create a solid through 2–64 distinct closed planar profile handles in order, without guides. Do not repeat on timeout.
+- `solid_fillet` — Скругли одно ребро по радиусу. Сначала запроси solid_edges и уточни неоднозначный выбор.
+- `solid_loft` — Построй тело по 2–64 замкнутым плоским контурам в заданном порядке. Если контуров ещё нет, используй loft_from_profiles для круглых сечений.
 - `solid_primitive` — Native WCS solid. Sphere: radius. Cone: base radius and height. Torus: major radius and smaller tube_radius. Wedge: length, width, height. C
 - `solid_revolve` — Revolve a closed profile around an axis into a native 3D solid (COM, opt-in).
-- `solid_sweep` — AutoCAD 2021: place closed planar profile at curve start. Supply two handles. Align profile to path. Do not repeat on timeout.
+- `solid_sweep` — Протяни замкнутый профиль вдоль кривой. Передай идентификаторы профиля и пути, совмести профиль с началом пути.
 - `spds_autocad` — Перед оформлением чертежей по ГОСТ и СПДС получи инструкцию. Она не изменяет DWG и не удостоверяет соответствие нормам.
+- `spds_sheet` — Укажи существующий пустой лист по имени, заголовок и строки таблицы cells. A4 вертикально, A0–A3 горизонтально. Сначала предпросмотр. После 
+- `spiral_staircase_3d` — Эскиз прямоугольных ступеней вокруг оси XYZ. rise — общий подъём, tread — ширина ступени по касательной. До apply=true проверь габариты, зат
 - `std_feature_draw` — Add a standard feature to geometry that already exists - a foreign drawing being finished.
 - `std_part_insert` — Define the part's block once, insert it, and write its `std_part` XDATA.
 - `std_part_list` — Catalogue rows with the dimensions a drawing needs, and their provenance.
@@ -267,5 +276,6 @@
 - `viewport_lock` — Lock or unlock a viewport's display scale.
 - `viewport_set_scale` — Rescale a viewport by adjusting its view height.
 - `weld_symbol` — Draw an ISO 2553 weld annotation: reference line, identification line, symbol, dimensions.
+- `window_3d` — Окно в готовом проёме. origin — левый нижний передний угол XYZ, ширина по X, глубина по Y, высота по Z, мм. Четыре бруска и пластина стекла 
 - `xref_attach` — Attach an external reference and insert it once. Both engines.
 - `xref_manage` — One operation on one external reference.

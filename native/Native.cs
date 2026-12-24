@@ -3,7 +3,8 @@ using System.IO;
 using System.Linq;
 using System.Collections.Generic;
 using System.Web.Script.Serialization;
-using Autodesk.AutoCAD.ApplicationServices.Core;
+using Autodesk.AutoCAD.ApplicationServices;
+using Application=Autodesk.AutoCAD.ApplicationServices.Core.Application;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.EditorInput;
@@ -15,8 +16,14 @@ public sealed class Request {
  public string[] profiles;
  public long edge,face,expires;
  public double a,b;
+ public double[][] boxes,sections;
+ public double[] expected;
+ public double tolerance;
+ public bool apply;
+ public string format,title,layout;
+ public string[][] cells;
 }
-public class Native {
+public partial class Native {
  static long Id(SubentityId s){return s.IndexPtr.ToInt64();}
  static double[] Pt(Point3d p){return new[]{p.X,p.Y,p.Z};}
  static double Size(double x){if(!(x>0 && x<1e9))throw new ArgumentException("Invalid distance");return x;}
@@ -40,6 +47,7 @@ public class Native {
  if(q.op!="edges"&&!match)throw new ArgumentException("Refresh solid_edges; edge or adjacent face missing");
  return new{ok=true,edges=rows};}
  public static object Apply(Database db,Request q){
+ if(q.op=="sheet"||q.op=="parts"||q.op=="profile"||q.op=="loft_auto"||q.op=="verify"||q.op=="collision")return Batch(db,q);
  if(!db.TileMode)throw new ArgumentException("Activate Model tab");
  using(var tx=db.TransactionManager.StartTransaction()){
  var dst=(BlockTableRecord)tx.GetObject(db.CurrentSpaceId,OpenMode.ForRead);
@@ -73,20 +81,23 @@ public class Native {
  var result=new{ok=true,handle=s.Handle.ToString(),volume=volume};
  tx.Commit();return result;
  }}
- [CommandMethod("ACMCP4RUN",CommandFlags.Modal)]
+ [CommandMethod("ACMCP5RUN",CommandFlags.Modal)]
  public static void Execute(){
  var d=Application.DocumentManager.MdiActiveDocument;
  var token=d.Editor.GetString(" Job ID: ");
  Guid id;if(token.Status!=PromptStatus.OK||!Guid.TryParseExact(token.StringResult,"N",out id))return;
- string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AutoCAD MCP Manager 4","jobs",id.ToString("N"));
+ string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AutoCAD MCP Manager 5","jobs",id.ToString("N"));
  var json=new JavaScriptSerializer();object result;
  try{
  if(!File.Exists(path+".json"))return;
  File.Move(path+".json",path+".active");
  var q=json.Deserialize<Request>(File.ReadAllText(path+".active"));
  if(q.expires<DateTimeOffset.UtcNow.ToUnixTimeSeconds()||!String.Equals(d.Name,q.doc,StringComparison.OrdinalIgnoreCase))throw new ArgumentException("Document changed or request expired");
- result=Apply(d.Database,q);
+ if(q.op=="screen"){using(var image=d.CapturePreviewImage(800,600))using(var stream=new MemoryStream()){image.Save(stream,System.Drawing.Imaging.ImageFormat.Png);result=new{ok=true,png=Convert.ToBase64String(stream.ToArray())};}}else result=Apply(d.Database,q);
  }catch(System.Exception ex){result=new{ok=false,error=ex.Message};}
  try{File.WriteAllText(path+".tmp",json.Serialize(result));File.Move(path+".tmp",path+".out");}catch(System.Exception ex){d.Editor.WriteMessage(ex.Message);}
  }
 }}
+
+
+

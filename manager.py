@@ -35,7 +35,8 @@ home=root.parent
 work=Path.home()/'autocad-mcp-workspace'
 key='autocad-engineering'
 SOLIDS="solid_box solid_cylinder solid_extrude solid_revolve solid_boolean solid_primitive helix_3d".split()
-NATIVE='solid_loft solid_sweep solid_edges solid_fillet solid_chamfer'.split()
+HIGH='profile_3d loft_from_profiles collision_check spiral_staircase_3d window_3d door_3d model_validation model_screenshot spds_sheet engineering_help'.split()
+NATIVE=HIGH+'solid_loft solid_sweep solid_edges solid_fillet solid_chamfer'.split()
 ARCH="arch_wall arch_opening arch_stair arch_grid arch_room arch_plan_from_spec arch_schedule arch_rooms_detect arch_dimension_chains".split()
 def env_for(folder,backend,edit):
  if ',' in str(folder):raise ValueError('Путь содержит запятую. Выберите профиль без запятой.')
@@ -98,11 +99,6 @@ async def bench(folder):
   if info['data']['modelspace_counts']!={'LINE':4,'CIRCLE':2,'DIMENSION':1} or path.read_bytes()!=before:raise ValueError('DXF не прошёл повторное чтение')
   record('OK','C48H74  /  7 объектов подтверждены, файл не изменён')
  for f in (path,pdf):shutil.copyfile(f,home/('demo-'+f.name))
-async def live(folder):
- async with connect(folder,'com',readonly=True) as s:
-  info=await call(s,'drawing_info')
-  if info.get('backend')!='com' or not info.get('name') or not str(info['name']).lower().endswith('.dwg'):raise ValueError('Откройте DWG в AutoCAD')
-  record('OK','AutoCAD COM  /  DWG прочитан, слоёв: '+str(info.get('layer_count','?')))
 def configured():
  try:
   e=json.loads(cfg.read_text('utf-8-sig'))['mcpServers'][key]
@@ -126,6 +122,14 @@ def legacy(edit,backend):
  e['env']['DISCOVERY_PINNED']=e['env']['DISCOVERY_PINNED'].removeprefix('spds_autocad,')
  return e
 def previous_install(old):
+ for mode in (False,True):
+  for back in ('com','ezdxf'):
+   prior=entry(mode,back)
+   for field in ('command',):
+    prior[field]=prior[field].replace('AutoCAD MCP Manager 5','AutoCAD MCP Manager 4')
+   prior['args'][-1]=prior['args'][-1].replace('AutoCAD MCP Manager 5','AutoCAD MCP Manager 4')
+   prior['env']['DISCOVERY_PINNED']=','.join(n for n in prior['env']['DISCOVERY_PINNED'].split(',') if n not in HIGH)
+   if old==prior:return True
  if any(old in (legacy(x,b),before_native(x,b)) for x in (False,True) for b in ('ezdxf','com')):return True
  if not isinstance(old,dict) or not isinstance(old.get('command'),str):return False
  exe=Path(old['command'])
@@ -172,7 +176,7 @@ def parse(raw):
  return d
 def finish(code,text):
  record(code,text)
- report='AutoCAD MCP Manager Version 4    '+time.strftime('%d.%m.%Y %H:%M')+'\n\n'+'\n'.join(rows)+'\n\nТест DXF выполняется отдельно. Запись в DWG и запрос из чата не проверяются.'
+ report='AutoCAD MCP Manager Version 5    '+time.strftime('%d.%m.%Y %H:%M')+'\n\n'+'\n'.join(rows)+'\n\nТест DXF выполняется отдельно. Запись в DWG и запрос из чата не проверяются.'
  (home/'report.txt').write_text(report,encoding='utf-8-sig')
  say('RESULT '+code)
 def run():
@@ -186,11 +190,12 @@ def run():
   return finish('REMOVED','Подключение удалено')
  if action not in ('apply','write','read','demo','absent'):raise ValueError('action')
  with tempfile.TemporaryDirectory() as f:
-  say('STEP DXF')
-  try:asyncio.run(asyncio.wait_for(bench(f),180))
-  except Exception as e:
-   say(type(e).__name__)
-   return finish('DXFERR','Ошибка проверки DXF или PDF')
+  if action=='demo':
+   say('STEP DXF')
+   try:asyncio.run(asyncio.wait_for(bench(f),180))
+   except Exception as e:
+    say(type(e).__name__)
+    return finish('DXFERR','Ошибка проверки DXF или PDF')
   if action=='demo':return finish('DEMO','Автономная проверка пройдена. Claude и AutoCAD не проверялись.')
   if action=='absent':return finish('ABSENT','Откройте Claude Desktop и повторите проверку')
   say('STEP CONFIG')
@@ -210,16 +215,12 @@ def run():
    say(type(e).__name__)
    return finish('CONFIG','Не удалось безопасно обновить настройки Claude. Проверьте конфигурацию.')
   record('OK','Конфигурация Claude  /  '+('Редактирование' if edit else 'Чтение'))
-  if not attached():return finish('NOCLIENT','Claude не запросил инструменты. Перезапустите Claude и повторите проверку.')
-  record('OK','Claude запросил каталог у работающего MCP')
-  if backend!='com':return finish('OFFLINE','DXF и Claude подключены. AutoCAD COM не обнаружен.')
+  if os.getenv('QUICK_CLAUDE')!='1' or not attached():return finish('NOCLIENT','Откройте Claude и повторите проверку.')
+  record('OK','Claude запущен, MCP сообщил о запросе инструментов')
   say('STEP CAD')
-  try:asyncio.run(asyncio.wait_for(live(f),80))
-  except Exception as e:
-   say(type(e).__name__)
-   return finish('NOCAD','Откройте копию DWG в AutoCAD, завершите команды и повторите проверку.')
-  if not attached():return finish('NOCLIENT','Связь с Claude потеряна')
-  finish('EDIT' if edit else 'PASS','Claude запросил инструменты. Менеджер прочитал DWG через MCP.')
+  if os.getenv('QUICK_DWG')!='1':return finish('NOCAD','В заголовке окна AutoCAD не найден DWG.')
+  finish('EDIT' if edit else 'PASS','DWG обнаружен по заголовку окна. Чтение и запись не проверялись.')
+
 try:
  action=sys.argv[1]
  if action=='install':install()

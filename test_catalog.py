@@ -18,7 +18,9 @@ async def check(edit):
    assert not guide.isError and '21.501-2018' in guide.content[0].text
    print('SPDS PASS',edit,flush=True)
    if edit:
-    for word,tool in [('параллелепипед','solid_box'),('спираль','helix_3d'),('лестница','arch_stair'),('выдавить','solid_extrude'),('LOFT','solid_loft'),('SWEEP','solid_sweep'),('фаска','solid_chamfer')]:
+    help_result=await s.call_tool('engineering_help',{})
+    assert not help_result.isError and 'loft_from_profiles' in str(help_result.content),str(help_result.content)[:200]
+    for word,tool in [('параллелепипед','solid_box'),('спираль','helix_3d'),('лестница','arch_stair'),('выдавить','solid_extrude'),('LOFT','solid_loft'),('SWEEP','solid_sweep'),('фаска','solid_chamfer'),('коллизии','collision_check'),('стекло','window_3d')]:
      r=await s.call_tool('search_tools',{'query':word})
      print('SEARCH',word,tool in str(r.content),flush=True)
      assert tool in str(r.content),str(r.content)[:180]

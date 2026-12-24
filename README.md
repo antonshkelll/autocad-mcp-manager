@@ -1,3 +1,11 @@
+# AutoCAD MCP Manager · Version 5 Preview
+
+[**Скачать Version 5 для теста**](https://github.com/antonshkelll/autocad-mcp-manager/releases/download/version-5/AutoCAD-MCP-Manager-V5.exe) · [**Инструкция Version 5**](docs/version5.md)
+
+Проверка Quick, русские подсказки, проекции до записи, контроль габаритов и пересечений, заготовки окна, двери, лестницы и листа СПДС. Тестируйте на копии DWG в AutoCAD 2021 x64.
+
+## Стабильная Version 4
+
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/autocad-dark.svg"><img src="assets/autocad-light.svg" width="100%" alt="AutoCAD MCP Manager"></picture>
 
 <p align="center">

@@ -1,0 +1,578 @@
+[
+  {
+    "id": "DocumentFormat.OpenXml",
+    "version": "3.1.1",
+    "declared_license": "MIT",
+    "content_hash": "2z9QBzeTLNNKWM9SaOSDMegfQk/7hDuElOsmF77pKZMkFRP/GHA/W/4yOAQD9kn15N/FsFxHn3QVYkatuZghiA==",
+    "notice_files": [
+      "licenses/dependencies/OpenXml-3.1.1-LICENSE.txt"
+    ]
+  },
+  {
+    "id": "DocumentFormat.OpenXml.Framework",
+    "version": "3.1.1",
+    "declared_license": "MIT",
+    "content_hash": "6APEp/ElZV58S/4v8mf4Ke3ONEDORs64MqdD64Z7wWpcHANB9oovQsGIwtqjnKihulOj7T0a6IxHIHOfMqKOng==",
+    "notice_files": [
+      "licenses/dependencies/OpenXml-3.1.1-LICENSE.txt"
+    ]
+  },
+  {
+    "id": "HarfBuzzSharp",
+    "version": "8.3.1.5",
+    "declared_license": "MIT",
+    "content_hash": "K0+U7592Ne10BCuHZrZYIbaYUQy20CsYM9A3+Xjz3UpLPjs6nosbQtDYp2PueWJ7AQ5/htbyO8WqnUe+uf8AAQ==",
+    "notice_files": [
+      "licenses/dependencies/HarfBuzzSharp-8.3.1.5-LICENSE.txt"
+    ]
+  },
+  {
+    "id": "HarfBuzzSharp.NativeAssets.Linux",
+    "version": "8.3.1.5",
+    "declared_license": "MIT",
+    "content_hash": "Rvm05tL7QTNEGrhcrfvN/J5j7SGjGclp8J70JTQW4498U4+4cPC5yovn5V1l6ngSGufK6Ck47JVp6alYwhkGKg==",
+    "notice_files": [
+      "licenses/dependencies/HarfBuzzSharp.NativeAssets.Linux-8.3.1.5-LICENSE.txt",
+      "licenses/dependencies/HarfBuzzSharp.NativeAssets.Linux-8.3.1.5-THIRD-PARTY-NOTICES.txt"
+    ]
+  },
+  {
+    "id": "HarfBuzzSharp.NativeAssets.macOS",
+    "version": "8.3.1.5",
+    "declared_license": "MIT",
+    "content_hash": "TWSbMOIBiGvCTnR2MUlmhnP92L7qwYmpDXSNOkYQUh6Iuc7W7Y3z/Q+X3N6scvbZbDmfbZjqbNUqDEz/JzpwBg==",
+    "notice_files": [
+      "licenses/dependencies/HarfBuzzSharp.NativeAssets.macOS-8.3.1.5-LICENSE.txt",
+      "licenses/dependencies/HarfBuzzSharp.NativeAssets.macOS-8.3.1.5-THIRD-PARTY-NOTICES.txt"
+    ]
+  },
+  {
+    "id": "HarfBuzzSharp.NativeAssets.Win32",
+    "version": "8.3.1.5",
+    "declared_license": "MIT",
+    "content_hash": "p95FW4SwP50qD4cq6e2/P5DP7As6c6aQU5qHvsdCKorX5GFLHUMIx/zQgiLvB871xQrhdN24sZyMbCufnTHvsQ==",
+    "notice_files": [
+      "licenses/dependencies/HarfBuzzSharp.NativeAssets.Win32-8.3.1.5-LICENSE.txt",
+      "licenses/dependencies/HarfBuzzSharp.NativeAssets.Win32-8.3.1.5-THIRD-PARTY-NOTICES.txt"
+    ]
+  },
+  {
+    "id": "Markdig",
+    "version": "1.3.2",
+    "declared_license": "BSD-2-Clause",
+    "content_hash": "fZgOC/3CswUrndjDTac70aQpYdtxbW5+5bRumR7vzvI2HJbkmgKisB1c9oT+GA6v0jB/JDR9BLa9FiPzQmaK6A==",
+    "notice_files": [
+      "licenses/dependencies/Markdig-1.3.2-LICENSE.txt"
+    ]
+  },
+  {
+    "id": "Microsoft.CodeAnalysis.Analyzers",
+    "version": "3.11.0",
+    "declared_license": "MIT",
+    "content_hash": "v/EW3UE8/lbEYHoC2Qq7AR/DnmvpgdtAMndfQNmpuIMx/Mto8L5JnuCfdBYtgvalQOtfNCnxFejxuRrryvUTsg==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.CodeAnalysis.Analyzers-3.11.0-ThirdPartyNotices.txt"
+    ]
+  },
+  {
+    "id": "Microsoft.CodeAnalysis.Common",
+    "version": "4.14.0",
+    "declared_license": "MIT",
+    "content_hash": "PC3tuwZYnC+idaPuoC/AZpEdwrtX7qFpmnrfQkgobGIWiYmGi5MCRtl5mx6QrfMGQpK78X2lfIEoZDLg/qnuHg==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.CodeAnalysis.Common-4.14.0-ThirdPartyNotices.rtf",
+      "licenses/dependencies/Microsoft.CodeAnalysis-4.14.0-LICENSE.txt"
+    ],
+    "source_repository": "https://github.com/dotnet/roslyn/tree/8edf7bcd4f1594c3d68a6a567469f41dbd33dd1b"
+  },
+  {
+    "id": "Microsoft.CodeAnalysis.CSharp",
+    "version": "4.14.0",
+    "declared_license": "MIT",
+    "content_hash": "568a6wcTivauIhbeWcCwfWwIn7UV7MeHEBvFB2uzGIpM2OhJ4eM/FZ8KS0yhPoNxnSpjGzz7x7CIjTxhslojQA==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.CodeAnalysis.CSharp-4.14.0-ThirdPartyNotices.rtf",
+      "licenses/dependencies/Microsoft.CodeAnalysis-4.14.0-LICENSE.txt"
+    ],
+    "source_repository": "https://github.com/dotnet/roslyn/tree/8edf7bcd4f1594c3d68a6a567469f41dbd33dd1b"
+  },
+  {
+    "id": "Microsoft.Extensions.AI.Abstractions",
+    "version": "10.5.2",
+    "declared_license": "MIT",
+    "content_hash": "Ei+YWV9Ybnps7pR1dgjlG29gelXEwZkhLVAcWmKe6HvXS6LNBYgSdWiY3Hk9OZXYtK34rv/NtLWBQYQGOBQYPQ==",
+    "notice_files": []
+  },
+  {
+    "id": "Microsoft.Extensions.Caching.Abstractions",
+    "version": "10.0.7",
+    "declared_license": "MIT",
+    "content_hash": "pUDgQKEqNUFlerDIFRg7zzoDVRPEWIG7nR40h8Gzg8RXza4Ry0lWZ7u91bmwu3iUDCxw3Dv6TLHVFoAgY0gy7Q==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Caching.Abstractions-10.0.7-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Configuration",
+    "version": "8.0.0",
+    "declared_license": "MIT",
+    "content_hash": "0J/9YNXTMWSZP2p2+nvl8p71zpSwokZXZuJW+VjdErkegAnFdO1XlqtA62SJtgVYHdKu3uPxJHcMR/r35HwFBA==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Configuration-8.0.0-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.Configuration-8.0.0-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Configuration.Abstractions",
+    "version": "10.0.7",
+    "declared_license": "MIT",
+    "content_hash": "t56nEgvECcyLPojZIUFWJknQQDAbgfTf9J+QMYJE1YYvVgz69vN6B/AKL8Grvj3Lcnp8kTpNqwmwFhb3YLJmtQ==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Configuration.Abstractions-10.0.7-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Configuration.Binder",
+    "version": "8.0.2",
+    "declared_license": "MIT",
+    "content_hash": "7IQhGK+wjyGrNsPBjJcZwWAr+Wf6D4+TwOptUt77bWtgNkiV8tDEbhFS+dDamtQFZ2X7kWG9m71iZQRj2x3zgQ==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Configuration.Binder-8.0.2-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.Configuration.Binder-8.0.2-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Configuration.CommandLine",
+    "version": "8.0.0",
+    "declared_license": "MIT",
+    "content_hash": "NZuZMz3Q8Z780nKX3ifV1fE7lS+6pynDHK71OfU4OZ1ItgvDOhyOC7E6z+JMZrAj63zRpwbdldYFk499t3+1dQ==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Configuration.CommandLine-8.0.0-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.Configuration.CommandLine-8.0.0-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Configuration.EnvironmentVariables",
+    "version": "8.0.0",
+    "declared_license": "MIT",
+    "content_hash": "plvZ0ZIpq+97gdPNNvhwvrEZ92kNml9hd1pe3idMA7svR0PztdzVLkoWLcRFgySYXUJc3kSM3Xw3mNFMo/bxRA==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Configuration.EnvironmentVariables-8.0.0-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.Configuration.EnvironmentVariables-8.0.0-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Configuration.FileExtensions",
+    "version": "8.0.1",
+    "declared_license": "MIT",
+    "content_hash": "EJzSNO9oaAXnTdtdNO6npPRsIIeZCBSNmdQ091VDO7fBiOtJAAeEq6dtrVXIi3ZyjC5XRSAtVvF8SzcneRHqKQ==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Configuration.FileExtensions-8.0.1-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.Configuration.FileExtensions-8.0.1-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Configuration.Json",
+    "version": "8.0.1",
+    "declared_license": "MIT",
+    "content_hash": "L89DLNuimOghjV3tLx0ArFDwVEJD6+uGB3BMCMX01kaLzXkaXHb2021xOMl2QOxUxbdePKUZsUY7n2UUkycjRg==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Configuration.Json-8.0.1-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.Configuration.Json-8.0.1-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Configuration.UserSecrets",
+    "version": "8.0.1",
+    "declared_license": "MIT",
+    "content_hash": "7tYqdPPpAK+3jO9d5LTuCK2VxrEdf85Ol4trUr6ds4jclBecadWZ/RyPCbNjfbN5iGTfUnD/h65TOQuqQv2c+A==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Configuration.UserSecrets-8.0.1-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.Configuration.UserSecrets-8.0.1-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.DependencyInjection",
+    "version": "8.0.1",
+    "declared_license": "MIT",
+    "content_hash": "BmANAnR5Xd4Oqw7yQ75xOAYODybZQRzdeNucg7kS5wWKd2PNnMdYtJ2Vciy0QLylRmv42DGl5+AFL9izA6F1Rw==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.DependencyInjection-8.0.1-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.DependencyInjection-8.0.1-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+    "version": "10.0.7",
+    "declared_license": "MIT",
+    "content_hash": "Z6mfFEaFcwCfSboxJwOLfu7/31npCY9q70WUamHW/vRQhDvBKOT4Vf9YkZj5J6hLvJpb0oDEYfHunQZj0xxvKw==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.DependencyInjection.Abstractions-10.0.7-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Diagnostics",
+    "version": "8.0.1",
+    "declared_license": "MIT",
+    "content_hash": "doVPCUUCY7c6LhBsEfiy3W1bvS7Mi6LkfQMS8nlC22jZWNxBv8VO8bdfeyvpYFst6Kxqk7HBC6lytmEoBssvSQ==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Diagnostics-8.0.1-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.Diagnostics-8.0.1-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Diagnostics.Abstractions",
+    "version": "10.0.7",
+    "declared_license": "MIT",
+    "content_hash": "uJ9JP677y+uy+C0vtaSfi7XXgFAdz8DhU3M9lwwIXDfQKcyQ0yxM9DVYa0NXDtdVTYA2eBUtVFZ8LY0GCdeE/w==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Diagnostics.Abstractions-10.0.7-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.FileProviders.Abstractions",
+    "version": "10.0.7",
+    "declared_license": "MIT",
+    "content_hash": "teioDgVpi8L186wUfrXQV1YuBt6lCSPmFZiMZo53+FZxHFjOV+f4GXo4LXgJ273Mku9//AdXWVjk9J7eJP6inw==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.FileProviders.Abstractions-10.0.7-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.FileProviders.Physical",
+    "version": "8.0.0",
+    "declared_license": "MIT",
+    "content_hash": "UboiXxpPUpwulHvIAVE36Knq0VSHaAmfrFkegLyBZeaADuKezJ/AIXYAW8F5GBlGk/VaibN2k/Zn1ca8YAfVdA==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.FileProviders.Physical-8.0.0-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.FileProviders.Physical-8.0.0-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.FileSystemGlobbing",
+    "version": "8.0.0",
+    "declared_license": "MIT",
+    "content_hash": "OK+670i7esqlQrPjdIKRbsyMCe9g5kSLpRRQGSr4Q58AOYEe/hCnfLZprh7viNisSUUQZmMrbbuDaIrP+V1ebQ==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.FileSystemGlobbing-8.0.0-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.FileSystemGlobbing-8.0.0-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Hosting",
+    "version": "8.0.1",
+    "declared_license": "MIT",
+    "content_hash": "bP9EEkHBEfjgYiG8nUaXqMk/ujwJrffOkNPP7onpRMO8R+OUSESSP4xHkCAXgYZ1COP2Q9lXlU5gkMFh20gRuw==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Hosting-8.0.1-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.Hosting-8.0.1-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Hosting.Abstractions",
+    "version": "10.0.7",
+    "declared_license": "MIT",
+    "content_hash": "5s8d6qC6EA8UOI4wR/+zlsq7SXttJMRb9d7zvVZ7+bE3CQEfVtC9ITUDCommm87R1zzj6WJBbCnztuIJXnP3DA==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Hosting.Abstractions-10.0.7-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Logging",
+    "version": "8.0.1",
+    "declared_license": "MIT",
+    "content_hash": "4x+pzsQEbqxhNf1QYRr5TDkLP9UsLT3A6MdRKDDEgrW7h1ljiEPgTNhKYUhNCCAaVpQECVQ+onA91PTPnIp6Lw==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Logging-8.0.1-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.Logging-8.0.1-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Logging.Abstractions",
+    "version": "10.0.7",
+    "declared_license": "MIT",
+    "content_hash": "tIEcQ2gvERrH2KiCjdsVcHGhXt9lIsuDStfOIeZWr7/fP8IXhGiYfx0/80PNI7WPO2IYuFtlZLSlnTS8+/Mchw==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Logging.Abstractions-10.0.7-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Logging.Configuration",
+    "version": "8.0.1",
+    "declared_license": "MIT",
+    "content_hash": "QWwTrsgOnJMmn+XUslm8D2H1n3PkP/u/v52FODtyBc/k4W9r3i2vcXXeeX/upnzllJYRRbrzVzT0OclfNJtBJA==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Logging.Configuration-8.0.1-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.Logging.Configuration-8.0.1-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Logging.Console",
+    "version": "8.0.1",
+    "declared_license": "MIT",
+    "content_hash": "uzcg/5U2eLyn5LIKlERkdSxw6VPC1yydnOSQiRRWGBGN3kphq3iL4emORzrojScDmxRhv49gp5BI8U3Dz7y4iA==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Logging.Console-8.0.1-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.Logging.Console-8.0.1-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Logging.Debug",
+    "version": "8.0.1",
+    "declared_license": "MIT",
+    "content_hash": "B8hqNuYudC2RB+L/DI33uO4rf5by41fZVdcVL2oZj0UyoAZqnwTwYHp1KafoH4nkl1/23piNeybFFASaV2HkFg==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Logging.Debug-8.0.1-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.Logging.Debug-8.0.1-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Logging.EventLog",
+    "version": "8.0.1",
+    "declared_license": "MIT",
+    "content_hash": "ZD1m4GXoxcZeDJIq8qePKj+QAWeQNO/OG8skvrOG8RQfxLp9MAKRoliTc27xanoNUzeqvX5HhS/I7c0BvwAYUg==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Logging.EventLog-8.0.1-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.Logging.EventLog-8.0.1-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Logging.EventSource",
+    "version": "8.0.1",
+    "declared_license": "MIT",
+    "content_hash": "YMXMAla6B6sEf/SnfZYTty633Ool3AH7KOw2LOaaEqwSo2piK4f7HMtzyc3CNiipDnq1fsUSuG5Oc7ZzpVy8WQ==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Logging.EventSource-8.0.1-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.Logging.EventSource-8.0.1-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Options",
+    "version": "10.0.7",
+    "declared_license": "MIT",
+    "content_hash": "00SHUGTh2jSMvIr6x9Xwd2nE+B5/qFCO/9hDwUDhJsjYRDlADmaBZ7tqehXzBDsfjHSXJzuRHJzPYPPjphBQ7Q==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Options-10.0.7-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Options.ConfigurationExtensions",
+    "version": "8.0.0",
+    "declared_license": "MIT",
+    "content_hash": "0f4DMRqEd50zQh+UyJc+/HiBsZ3vhAQALgdkcQEalSH1L2isdC7Yj54M3cyo5e+BeO5fcBQ7Dxly8XiBBcvRgw==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Options.ConfigurationExtensions-8.0.0-LICENSE.TXT",
+      "licenses/dependencies/Microsoft.Extensions.Options.ConfigurationExtensions-8.0.0-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.Primitives",
+    "version": "10.0.7",
+    "declared_license": "MIT",
+    "content_hash": "D5M0Jr551iTgwkZMN9rm0pSkgNLj5quUWQUmQPMZh7k/bnvZTnXRGfE2KuvXf1EEjt/ofD9yw9IumpgdP9QCnw==",
+    "notice_files": [
+      "licenses/dependencies/Microsoft.Extensions.Primitives-10.0.7-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Web.WebView2",
+    "version": "1.0.4258.31",
+    "declared_license": "Microsoft WebView2 SDK license",
+    "content_hash": "sHVZ2MQrHT1J3q5/6csn0fIP27rzpTO/RRC+wPQDrZheB7T4t2n+vVbY6SdCKr4WRV9s/gmBM3PPMWWJtoDzMg==",
+    "notice_files": [
+      "licenses/dependencies/WebView2-1.0.4258.31-LICENSE.txt",
+      "licenses/dependencies/WebView2-1.0.4258.31-NOTICE.txt"
+    ]
+  },
+  {
+    "id": "ModelContextProtocol",
+    "version": "1.4.1",
+    "declared_license": "Apache-2.0",
+    "content_hash": "mP5hvBpoWe5EbWBqHWD09A4Dy6Pq+/vV2dumOV4uegCZcg+yqf8q8wrxtuZ3EQyXEJn9jzsnoiI/qyfJAihlZQ==",
+    "notice_files": []
+  },
+  {
+    "id": "ModelContextProtocol.Core",
+    "version": "1.4.1",
+    "declared_license": "Apache-2.0",
+    "content_hash": "G/hOBZkJsvF3MSy0sOvXdxca5uRe2Sb4xk7xRuTWNZI45khVBjOLo6nSzGilctIICavNVxbxUF908fLYI9RxkQ==",
+    "notice_files": []
+  },
+  {
+    "id": "PdfPig.Filters.Dct.JpegLibrary",
+    "version": "0.1.16.1",
+    "declared_license": "Apache-2.0",
+    "content_hash": "hrRFum/uUkc0hTSy2NR/R8GgER1wu/b70/7CqsQ6S7DXpNVEJHZP1xBhNfobY6jkX3Y8NOhHfjx2oAQOAoZ6nQ==",
+    "notice_files": [
+      "licenses/dependencies/PdfPig.Filters.Dct.JpegLibrary-0.1.16.1-LICENSE.txt",
+      "licenses/dependencies/PdfPig.Filters.Dct.JpegLibrary-0.1.16.1-UglyToad.PdfPig.Filters.Dct.JpegLibrary_Jpeg_LICENSE",
+      "licenses/dependencies/PdfPig.Filters.Dct.JpegLibrary-0.1.16.1-UglyToad.PdfPig.Filters.Dct.JpegLibrary_Jpeg_THIRD-PARTY-NOTICES.md"
+    ],
+    "source_repository": "https://github.com/BobLd/UglyToad.PdfPig.Filters.Dct.JpegLibrary/tree/3085d5ce409dece935706a843f6f661b34f1c00d"
+  },
+  {
+    "id": "PdfPig.Filters.Jbig2.PdfboxJbig2",
+    "version": "0.1.16.2",
+    "declared_license": "Apache-2.0",
+    "content_hash": "14X7BepMrqbzT3Pj6P6GjhWkBILRWk8b2QIfjgIjiHE72pw16pQ1ReDWD6LLtOpJpIYVSr3l1nFVb8zO4UZMCw==",
+    "notice_files": [
+      "licenses/dependencies/PdfPig.Filters.Jbig2.PdfboxJbig2-0.1.16.2-LICENSE.txt",
+      "licenses/dependencies/PdfPig.Filters.Jbig2.PdfboxJbig2-0.1.16.2-NOTICE.txt"
+    ],
+    "source_repository": "https://github.com/BobLd/UglyToad.PdfPig.Filters.Jbig2.PdfboxJbig2/tree/bed0ed488c97b49a1355f2440b96e82c88aee01c"
+  },
+  {
+    "id": "PdfPig.Filters.Jpx.OpenJpeg",
+    "version": "0.1.16.1",
+    "declared_license": "BSD-2-Clause",
+    "content_hash": "xh2rTwiwHFpLnVf2exGsLCuG+LwleZImeYCyKXaYK3aU161t4z15kdYkHyZJRnsboJMkN7o/y1YQUmstnFcCdw==",
+    "notice_files": [
+      "licenses/dependencies/PdfPig.Filters.Jpx.OpenJpeg-0.1.16.1-LICENSE.txt"
+    ],
+    "source_repository": "https://github.com/BobLd/UglyToad.PdfPig.Filters.Jpx.OpenJpeg/tree/8b39066335b4d48ecfdaa3191df87d70feff2398"
+  },
+  {
+    "id": "PdfPig.Rendering.Skia",
+    "version": "0.1.16.7",
+    "declared_license": "Apache-2.0",
+    "content_hash": "NnjqgW1DFpm/iNDZbWHkZ92V81QW1NzX/gqAWlu8D7IFmJzDM7lqHlyz6cZtYFllSwgefiYMMKxBx9fBR30Bcg==",
+    "notice_files": [
+      "licenses/dependencies/PdfPig.Rendering.Skia-0.1.16.7-LICENSE.txt",
+      "licenses/dependencies/PdfPig.Rendering.Skia-0.1.16.7-NOTICE.txt"
+    ],
+    "source_repository": "https://github.com/BobLd/PdfPig.Rendering.Skia/tree/3fe6a72e11c5fdbd82404b94cd76336c8960f08f"
+  },
+  {
+    "id": "SkiaSharp",
+    "version": "3.119.4",
+    "declared_license": "MIT",
+    "content_hash": "53NOSUZ1Us+91Sm0uCkIivh/k7jOowRErZT2sIWwPFN9mLUvdxnE6rS4sWo4255+Rd2MWUSF+j0NMZHD6Cke+Q==",
+    "notice_files": [
+      "licenses/dependencies/SkiaSharp-3.119.4-LICENSE.txt"
+    ]
+  },
+  {
+    "id": "SkiaSharp.HarfBuzz",
+    "version": "3.119.4",
+    "declared_license": "MIT",
+    "content_hash": "YkN+X5fW9hXFlkoYaxDfYHuSE7SzIHlYMdWarmk03WOad1Rur8zJqGp1dkYp69FGpFxBVgnd/euiJnDPfr3WZQ==",
+    "notice_files": [
+      "licenses/dependencies/SkiaSharp.HarfBuzz-3.119.4-LICENSE.txt"
+    ]
+  },
+  {
+    "id": "SkiaSharp.NativeAssets.Linux.NoDependencies",
+    "version": "3.119.4",
+    "declared_license": "MIT",
+    "content_hash": "iFnpOfZoim2SwhSPy0EJNZtQAaWM7D0A6Q1YvquwOXUdQAFrSy81Tfb1I4c0IHrrQnoVjcZPcwOc1+VM2ja77w==",
+    "notice_files": [
+      "licenses/dependencies/SkiaSharp.NativeAssets.Linux.NoDependencies-3.119.4-LICENSE.txt",
+      "licenses/dependencies/SkiaSharp.NativeAssets.Linux.NoDependencies-3.119.4-THIRD-PARTY-NOTICES.txt"
+    ]
+  },
+  {
+    "id": "SkiaSharp.NativeAssets.macOS",
+    "version": "3.119.4",
+    "declared_license": "MIT",
+    "content_hash": "fgBOWEqbY012x7gMfJU4ezgz6dfhJb30Z6YdW35h85Zoe39+a8YNbAAwL29ihPfWoppg5AjvyKNzD1oCvlqWwA==",
+    "notice_files": [
+      "licenses/dependencies/SkiaSharp.NativeAssets.macOS-3.119.4-LICENSE.txt",
+      "licenses/dependencies/SkiaSharp.NativeAssets.macOS-3.119.4-THIRD-PARTY-NOTICES.txt"
+    ]
+  },
+  {
+    "id": "SkiaSharp.NativeAssets.Win32",
+    "version": "3.119.4",
+    "declared_license": "MIT",
+    "content_hash": "XOpbx/4CReO2wYsq2s6rbvdauc6dntG4Zv499sHGTJ87bwZaFXszFkwql3+FIZMc8kUPeaj3Mx2ezIJmo8a1Kg==",
+    "notice_files": [
+      "licenses/dependencies/SkiaSharp.NativeAssets.Win32-3.119.4-LICENSE.txt",
+      "licenses/dependencies/SkiaSharp.NativeAssets.Win32-3.119.4-THIRD-PARTY-NOTICES.txt"
+    ]
+  },
+  {
+    "id": "System.Collections.Immutable",
+    "version": "9.0.0",
+    "declared_license": "MIT",
+    "content_hash": "QhkXUl2gNrQtvPmtBTQHb0YsUrDiDQ2QS09YbtTTiSjGcf7NBqtYbrG/BE06zcBPCKEwQGzIv13IVdXNOSub2w==",
+    "notice_files": [
+      "licenses/dependencies/System.Collections.Immutable-9.0.0-LICENSE.TXT",
+      "licenses/dependencies/System.Collections.Immutable-9.0.0-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "System.Diagnostics.DiagnosticSource",
+    "version": "10.0.7",
+    "declared_license": "MIT",
+    "content_hash": "Fu6AxFf9bHz/Q7DQmxKC0o+UgFes8bs2Xh+PH/x31yExRAOASTwlzjZsISTtqVU5gQshKHLZopxEBTaIyfv0wg==",
+    "notice_files": [
+      "licenses/dependencies/System.Diagnostics.DiagnosticSource-10.0.7-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "System.Diagnostics.EventLog",
+    "version": "8.0.1",
+    "declared_license": "MIT",
+    "content_hash": "n1ZP7NM2Gkn/MgD8+eOT5MulMj6wfeQMNS2Pizvq5GHCZfjlFMXV2irQlQmJhwA2VABC57M0auudO89Iu2uRLg==",
+    "notice_files": [
+      "licenses/dependencies/System.Diagnostics.EventLog-8.0.1-LICENSE.TXT",
+      "licenses/dependencies/System.Diagnostics.EventLog-8.0.1-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "System.IO.Packaging",
+    "version": "8.0.1",
+    "declared_license": "MIT",
+    "content_hash": "KYkIOAvPexQOLDxPO2g0BVoWInnQhPpkFzRqvNrNrMhVT6kqhVr0zEb6KCHlptLFukxnZrjuMVAnxK7pOGUYrw==",
+    "notice_files": [
+      "licenses/dependencies/System.IO.Packaging-8.0.1-LICENSE.txt",
+      "licenses/dependencies/System.IO.Packaging-8.0.1-NOTICE.txt"
+    ]
+  },
+  {
+    "id": "System.IO.Pipelines",
+    "version": "10.0.7",
+    "declared_license": "MIT",
+    "content_hash": "LTxXYYKmRhPKWveYmfzuRTUnzsfY7CN+WOq6aTRgYE9vJ8BUvIWPCaSx4HxqBwXViTPSjR9cHDOVuVPuZGRR/Q==",
+    "notice_files": [
+      "licenses/dependencies/System.IO.Pipelines-10.0.7-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "System.Net.ServerSentEvents",
+    "version": "10.0.7",
+    "declared_license": "MIT",
+    "content_hash": "e06Z0ebrVhLOPZjqkJ3FkhGEobJu7T7WEIZPNtZW2Vr8eULbxwZg64i4SYeCVcaCdHLST/G4DOGnYp9QcIzzKA==",
+    "notice_files": [
+      "licenses/dependencies/System.Net.ServerSentEvents-10.0.7-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "System.Reflection.Metadata",
+    "version": "9.0.0",
+    "declared_license": "MIT",
+    "content_hash": "ANiqLu3DxW9kol/hMmTWbt3414t9ftdIuiIU7j80okq2YzAueo120M442xk1kDJWtmZTqWQn7wHDvMRipVOEOQ==",
+    "notice_files": [
+      "licenses/dependencies/System.Reflection.Metadata-9.0.0-LICENSE.TXT",
+      "licenses/dependencies/System.Reflection.Metadata-9.0.0-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "System.Text.Encodings.Web",
+    "version": "10.0.6",
+    "declared_license": "MIT",
+    "content_hash": "o7zWD39jHesxpHyMSWAf+CjM+NaEIV49IJ8tasAsnaVkRcLP33+5aobgxeKLJRLQQfeciO7BbW5vXCUMzPoU6w==",
+    "notice_files": [
+      "licenses/dependencies/System.Text.Encodings.Web-10.0.6-THIRD-PARTY-NOTICES.TXT"
+    ]
+  },
+  {
+    "id": "System.Text.Json",
+    "version": "10.0.6",
+    "declared_license": "MIT",
+    "content_hash": "eU/JSsGWpQPE+rkBJjFjsmtaPsu1kCLqFYeW3NS715+z/dP2/BsCl6R7BFGcjhg+rm5WHblllC3p7QS+sS3HtA==",
+    "notice_files": [
+      "licenses/dependencies/System.Text.Json-10.0.6-THIRD-PARTY-NOTICES.TXT"
+    ]
+  }
+]
