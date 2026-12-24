@@ -95,7 +95,50 @@ def distance(x):
     if not 0<x<1e9:raise ToolError('Expected positive distance in drawing units')
     return x
 
+def install_native_hatch():
+    # AutoCAD 2021 ActiveX AcPatternType.acHatchPatternTypePreDefined == 1.
+    from backends import com_backend as cad
+    import pythoncom,win32com.client
+    def create(self,pattern,boundary_points,scale=1.0,angle=0.0,layer=None,color=None,xdata=None):
+        prepared=cad.prepare_xdata(xdata)
+        pts=[tuple(map(float,p)) for p in boundary_points]
+        if pts and pts[0]==pts[-1]:pts.pop()
+        if not 3<=len(pts)<=10000 or len(set(pts))!=len(pts) or any(len(p)!=2 or not all(map(math.isfinite,p)) for p in pts):
+            raise ToolError('Нужны разные вершины замкнутого контура XY')
+        if not math.isfinite(angle) or not 0<scale<1e9 or not pattern.strip():
+            raise ToolError('Проверьте образец, масштаб и угол штриховки')
+        def sync():
+            space=cad._msp()
+            outline=space.AddLightWeightPolyline(cad._av([v for p in pts for v in p]))
+            hatch=None
+            attached=False
+            try:
+                outline.Closed=True
+                if not outline.Area>0:raise ToolError('Площадь контура должна быть положительной')
+                outer=win32com.client.VARIANT(pythoncom.VT_ARRAY|pythoncom.VT_DISPATCH,[outline])
+                hatch=space.AddHatch(1,pattern.strip().upper(),False)
+                hatch.AppendOuterLoop(outer)
+                attached=True
+                if pattern.strip().upper()!='SOLID':
+                    hatch.PatternScale=float(scale)
+                    hatch.PatternAngle=math.radians(angle)
+                hatch.Evaluate()
+                cad._apply_entity_attrs(hatch,layer,color,None)
+                cad._attach_xdata(hatch,prepared)
+                cad._regen(hatch)
+                if hatch.ObjectName!='AcDbHatch':raise ToolError('Тип штриховки не подтверждён')
+                return cad._entity_info(hatch)
+            except Exception:
+                if attached:hatch.Delete()
+                raise
+            finally:
+                outline.Delete()
+        return cad._job_named(sync,'entity_create_hatch')
+    cad.ComBackend._create_hatch_job=create
+
+
 def register():
+    install_native_hatch()
     for name,words in {
         'solid_loft':'loft лофт сечения сечениям переход',
         'solid_sweep':'sweep протянуть протягивание траектории профиль труба перила',
@@ -138,6 +181,32 @@ def register():
         """Сними фаску по двум расстояниям. Выбери ребро и смежную грань из solid_edges."""
         return await run(ctx,'chamfer',source=handle(source),edge=edge,face=face,a=distance(distance1),b=distance(distance2))
 
+    import server
+    drafting={
+        'dimension_linear':'размер размеры линейный горизонтальный вертикальный',
+        'dimension_aligned':'размер размеры параллельный наклонный расстояние',
+        'dimension_angular':'угловой угол размер',
+        'dimension_radius':'радиус радиальный размер',
+        'dimension_diameter':'диаметр диаметральный размер',
+        'entity_create_hatch':'штриховка заштрихуй заштриховать заливка штриховку',
+        'leader_create_mleader':'выноска мультивыноска',
+        'entity_create_mtext':'многострочный текст надпись',
+        'entity_create_table':'таблица спецификация ведомость',
+        'block_create_from_entities':'блок создай объединить',
+        'block_insert':'вставить блок вставка'
+    }
+    for name,words in drafting.items():
+        prev=TOOL_ALIASES.get(name,ToolAliases())
+        TOOL_ALIASES[name]=ToolAliases(acad=prev.acad,synonyms=prev.synonyms+tuple(words.split()))
+    policy=("В DWG создавай редактируемые объекты AutoCAD. Размеры только DIMENSION через dimension_linear, dimension_aligned, dimension_angular, dimension_radius, dimension_diameter. "
+            "Для штриховки и заливки используй entity_create_hatch (HATCH, замкнутый контур XY). Не имитируй размеры и штриховку линиями и текстом. "
+            "Применяй leader_create_mleader, entity_create_mtext, entity_create_table, block_create_from_entities и block_insert. "
+            "Проверь тип и handle результата. При ошибке сообщи причину и спроси перед упрощением. Не разбивай объекты.")
+    base_instructions=server._server_instructions
+    def instructions(*args,**kwargs):
+        return policy+'\n'+base_instructions(*args,**kwargs)
+    server._server_instructions=instructions
+    server.mcp.instructions=policy+'\n'+(server.mcp.instructions or '')
     def coords(v,n=3):
         if len(v)!=n or any(not math.isfinite(x) or abs(x)>1e8 for x in v):
             raise ToolError('Проверьте число координат и диапазон значений')
@@ -248,7 +317,7 @@ def register():
     @mcp.tool(tags={'solid'},annotations={'readOnlyHint':True})
     async def engineering_help()->dict:
         """Перед 3D-построением прочитай русские инструкции. Уточни единицы, размеры, ограничения и положение."""
-        return dict(tools=guide,workflow='Сначала apply=false. Покажи габариты и состав, уточни выбор. После согласования повтори те же параметры с apply=true. Проверь committed, handles, model_validation и collision_check. Не повторяй запрос при тайм-ауте. Не выдавай эскиз за рабочий проект.')
+        return dict(tools=guide,drafting=policy,workflow='Сначала apply=false. Покажи габариты и состав, уточни выбор. После согласования повтори те же параметры с apply=true. Проверь committed, handles, model_validation и collision_check. Не повторяй запрос при тайм-ауте. Не выдавай эскиз за рабочий проект.')
 
 if config.settings.enable_3d and not config.settings.read_only and os.getenv('AUTOCAD_MCP_BACKEND')=='com':
     register()

@@ -35,13 +35,14 @@ home=root.parent
 work=Path.home()/'autocad-mcp-workspace'
 key='autocad-engineering'
 SOLIDS="solid_box solid_cylinder solid_extrude solid_revolve solid_boolean solid_primitive helix_3d".split()
+DRAFT='dimension_linear dimension_aligned dimension_radius dimension_diameter dimension_angular entity_create_hatch leader_create_mleader entity_create_mtext entity_create_table block_create_from_entities block_insert'.split()
 HIGH='profile_3d loft_from_profiles collision_check spiral_staircase_3d window_3d door_3d model_validation model_screenshot spds_sheet engineering_help'.split()
 NATIVE=HIGH+'solid_loft solid_sweep solid_edges solid_fillet solid_chamfer'.split()
 ARCH="arch_wall arch_opening arch_stair arch_grid arch_room arch_plan_from_spec arch_schedule arch_rooms_detect arch_dimension_chains".split()
 def env_for(folder,backend,edit):
  if ',' in str(folder):raise ValueError('Путь содержит запятую. Выберите профиль без запятой.')
  live=edit and backend=='com'
- pins=['spds_autocad','drawing_info','entity_list','cad_batch','layer_list','system_capabilities']+(ARCH if edit else [])+(SOLIDS+NATIVE if live else [])
+ pins=['spds_autocad','drawing_info','entity_list','cad_batch','layer_list','system_capabilities']+(ARCH if edit else [])+(SOLIDS+NATIVE+DRAFT if live else [])
  return dict(ENABLE_3D=str(live).lower(),DISCOVERY_PINNED=','.join(pins),AUTOCAD_MCP_BACKEND=backend,ALLOWED_PATHS=str(folder),READ_ONLY=str(not edit).lower(),CAD_LAUNCH='never',CAD_SEAT='guard',LISP_POLICY='off',TOOL_DENYLIST='system_run_command,system_run_lisp',TOOL_PACKS='all',DISCOVERY_MODE='search',MCP_CLIENT='desktop',FASTMCP_SHOW_SERVER_BANNER='false')
 def entry(edit,backend):
  return dict(command=str(root/'python.exe'),args=['-X','utf8',str(root/'native_bridge.py')],env=env_for(work,backend,edit))
@@ -99,6 +100,12 @@ async def bench(folder):
   if info['data']['modelspace_counts']!={'LINE':4,'CIRCLE':2,'DIMENSION':1} or path.read_bytes()!=before:raise ValueError('DXF не прошёл повторное чтение')
   record('OK','C48H74  /  7 объектов подтверждены, файл не изменён')
  for f in (path,pdf):shutil.copyfile(f,home/('demo-'+f.name))
+async def live(folder):
+ async with connect(folder,'com',readonly=True) as s:
+  info=await call(s,'drawing_info')
+  if info.get('backend')!='com' or not info.get('name') or not str(info['name']).lower().endswith('.dwg'):raise ValueError('Откройте DWG в AutoCAD')
+  if not isinstance(info.get('layer_count'),int):raise ValueError('Нет данных о слоях')
+  record('OK','AutoCAD COM  /  DWG прочитан, слоёв: '+str(info.get('layer_count','?')))
 def configured():
  try:
   e=json.loads(cfg.read_text('utf-8-sig'))['mcpServers'][key]
@@ -114,7 +121,7 @@ def attached():
 def before_native(edit,backend):
  e=entry(edit,backend)
  e['args'][-1]=str(root/'spds_bridge.py')
- e['env']['DISCOVERY_PINNED']=','.join(n for n in e['env']['DISCOVERY_PINNED'].split(',') if n not in NATIVE)
+ e['env']['DISCOVERY_PINNED']=','.join(n for n in e['env']['DISCOVERY_PINNED'].split(',') if n not in NATIVE+DRAFT)
  return e
 def legacy(edit,backend):
  e=before_native(edit,backend)
@@ -125,10 +132,12 @@ def previous_install(old):
  for mode in (False,True):
   for back in ('com','ezdxf'):
    prior=entry(mode,back)
+   prior['env']['DISCOVERY_PINNED']=','.join(n for n in prior['env']['DISCOVERY_PINNED'].split(',') if n not in DRAFT)
+   if old==prior:return True
    for field in ('command',):
     prior[field]=prior[field].replace('AutoCAD MCP Manager 5','AutoCAD MCP Manager 4')
    prior['args'][-1]=prior['args'][-1].replace('AutoCAD MCP Manager 5','AutoCAD MCP Manager 4')
-   prior['env']['DISCOVERY_PINNED']=','.join(n for n in prior['env']['DISCOVERY_PINNED'].split(',') if n not in HIGH)
+   prior['env']['DISCOVERY_PINNED']=','.join(n for n in prior['env']['DISCOVERY_PINNED'].split(',') if n not in HIGH+DRAFT)
    if old==prior:return True
  if any(old in (legacy(x,b),before_native(x,b)) for x in (False,True) for b in ('ezdxf','com')):return True
  if not isinstance(old,dict) or not isinstance(old.get('command'),str):return False
@@ -190,12 +199,11 @@ def run():
   return finish('REMOVED','Подключение удалено')
  if action not in ('apply','write','read','demo','absent'):raise ValueError('action')
  with tempfile.TemporaryDirectory() as f:
-  if action=='demo':
-   say('STEP DXF')
-   try:asyncio.run(asyncio.wait_for(bench(f),180))
-   except Exception as e:
-    say(type(e).__name__)
-    return finish('DXFERR','Ошибка проверки DXF или PDF')
+  say('STEP DXF')
+  try:asyncio.run(asyncio.wait_for(bench(f),180))
+  except Exception as e:
+   say(type(e).__name__)
+   return finish('DXFERR','Ошибка проверки DXF или PDF')
   if action=='demo':return finish('DEMO','Автономная проверка пройдена. Claude и AutoCAD не проверялись.')
   if action=='absent':return finish('ABSENT','Откройте Claude Desktop и повторите проверку')
   say('STEP CONFIG')
@@ -215,12 +223,16 @@ def run():
    say(type(e).__name__)
    return finish('CONFIG','Не удалось безопасно обновить настройки Claude. Проверьте конфигурацию.')
   record('OK','Конфигурация Claude  /  '+('Редактирование' if edit else 'Чтение'))
-  if os.getenv('QUICK_CLAUDE')!='1' or not attached():return finish('NOCLIENT','Откройте Claude и повторите проверку.')
-  record('OK','Claude запущен, MCP сообщил о запросе инструментов')
+  if not attached():return finish('NOCLIENT','Claude не запросил инструменты. Перезапустите Claude и повторите проверку.')
+  record('OK','Claude запросил каталог у работающего MCP')
+  if backend!='com':return finish('OFFLINE','DXF и Claude подключены. AutoCAD COM не обнаружен.')
   say('STEP CAD')
-  if os.getenv('QUICK_DWG')!='1':return finish('NOCAD','В заголовке окна AutoCAD не найден DWG.')
-  finish('EDIT' if edit else 'PASS','DWG обнаружен по заголовку окна. Чтение и запись не проверялись.')
-
+  try:asyncio.run(asyncio.wait_for(live(f),80))
+  except Exception as e:
+   say(type(e).__name__)
+   return finish('NOCAD','Откройте копию DWG в AutoCAD, завершите команды и повторите проверку.')
+  if not attached():return finish('NOCLIENT','Связь с Claude потеряна')
+  finish('EDIT' if edit else 'PASS','Claude запросил инструменты. Менеджер прочитал DWG через MCP.')
 try:
  action=sys.argv[1]
  if action=='install':install()

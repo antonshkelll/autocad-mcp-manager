@@ -1,6 +1,6 @@
 # Компоненты и сборка
 
-Для сборки требуются библиотеки из установленного AutoCAD 2021 x64 в Program Files/Autodesk/AutoCAD 2021. build.ps1 вызывает native/build.ps1. В EXE входят CadMcp4.dll, PackageContents.xml и native_bridge.py. Для проверки геометрии соберите Tests.dll через native/test.ps1. Если консоль не разрешает загрузку, проверьте код, загрузите Tests.dll через NETLOAD в отдельной тестовой сессии и выполните MCP4VERIFY. Результат записывается в native/test.log.
+Для сборки требуются библиотеки из установленного AutoCAD 2021 x64 в Program Files/Autodesk/AutoCAD 2021. build.ps1 вызывает native/build.ps1. В EXE входят CadMcp5.dll, PackageContents.xml и native_bridge.py. Для проверки геометрии соберите Tests.dll через native/test.ps1. Если консоль не разрешает загрузку, проверьте код, загрузите Tests.dll через NETLOAD в отдельной тестовой сессии и выполните MCP5VERIFY. Результат записывается в native/test.log.
 
 ## Что входит в репозиторий
 
@@ -23,7 +23,7 @@
 
 ```powershell
 .\build.ps1
-Get-FileHash .\AutoCAD-MCP-Manager.exe -Algorithm SHA256
+Get-FileHash .\AutoCAD-MCP-Manager-V5.exe -Algorithm SHA256
 python -X utf8 testconfig.py
 ```
 
@@ -32,15 +32,15 @@ python -X utf8 testconfig.py
 ## Как проверить релиз
 
 ```powershell
-$p = Start-Process .\AutoCAD-MCP-Manager.exe -ArgumentList '--selftest' -PassThru -Wait -WindowStyle Hidden
+$p = Start-Process .\AutoCAD-MCP-Manager-V5.exe -ArgumentList '--selftest' -PassThru -Wait -WindowStyle Hidden
 $p.ExitCode
 ```
 
 Код 0 означает успешную самопроверку. Лог в последнем каталоге `%TEMP%\CAD-Test-*` должен заканчиваться строкой `SELFTEST OK`. Тест скачивает зависимости, работает во временном профиле, проверяет DXF и PDF, добавляет и убирает MCP. Временная папка остаётся для диагностики.
 
-Проверка с реальным AutoCAD выполняется отдельно по [инструкции](guide.md). Локальный тест не доказывает, что сработает конкретный запрос к модели. Для проверки хеша скачанного EXE сравните результат Get-FileHash с SHA256SUMS.txt на странице релиза.
+Проверка с реальным AutoCAD выполняется отдельно по [инструкции](version5.md). Локальный тест не доказывает, что сработает конкретный запрос к модели. Для проверки хеша скачанного EXE сравните результат Get-FileHash с SHA256SUMS.txt на странице релиза.
 
 
-## Version 4
+## Version 5
 
 Модуль cad_3d.py добавляет 3D-полилинию и четыре разновидности тел. В режиме COM с редактированием ENABLE_3D включён. Для DXF и режима чтения он выключен. refresh_payload.py обновляет поиск в pro/discovery/transform.py внутри архива. Кириллица учитывается при разборе запроса, закреплённые инструменты возвращаются в поиск после фильтрации прав. Русские синонимы находятся в bridge.py. [Каталог](tools.md) · [Результаты испытаний](tests.md)
