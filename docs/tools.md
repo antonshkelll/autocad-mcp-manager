@@ -212,10 +212,15 @@
 - `sheet_frame` — ISO 5457 drawing frame for A4-A0: a 20 mm filing margin, 10 mm on the
 - `solid_boolean` — Boolean-combine two native 3D solids (COM backend, opt-in).
 - `solid_box` — Create a native 3D solid box (COM backend, opt-in).
+- `solid_chamfer` — AutoCAD 2021: edit in place. Use an edge/face pair from solid_edges and two positive distances.
 - `solid_cylinder` — Create a native 3D solid cylinder (COM backend, opt-in).
+- `solid_edges` — AutoCAD 2021: list edge/face pairs per 3DSOLID handle. Re-read after every modification. Never guess indices.
 - `solid_extrude` — Extrude a closed profile into a native 3D solid (COM backend, opt-in).
+- `solid_fillet` — AutoCAD 2021: edit one edge in place. First call solid_edges; confirm ambiguous selections with user.
+- `solid_loft` — AutoCAD 2021: create a solid through 2–64 distinct closed planar profile handles in order, without guides. Do not repeat on timeout.
 - `solid_primitive` — Native WCS solid. Sphere: radius. Cone: base radius and height. Torus: major radius and smaller tube_radius. Wedge: length, width, height. C
 - `solid_revolve` — Revolve a closed profile around an axis into a native 3D solid (COM, opt-in).
+- `solid_sweep` — AutoCAD 2021: place closed planar profile at curve start. Supply two handles. Align profile to path. Do not repeat on timeout.
 - `spds_autocad` — Перед оформлением чертежей по ГОСТ и СПДС получи инструкцию. Она не изменяет DWG и не удостоверяет соответствие нормам.
 - `std_feature_draw` — Add a standard feature to geometry that already exists - a foreign drawing being finished.
 - `std_part_insert` — Define the part's block once, insert it, and write its `std_part` XDATA.

@@ -18,13 +18,13 @@ async def check(edit):
    assert not guide.isError and '21.501-2018' in guide.content[0].text
    print('SPDS PASS',edit,flush=True)
    if edit:
-    for word,tool in [('параллелепипед','solid_box'),('спираль','helix_3d'),('лестница','arch_stair'),('выдавить','solid_extrude')]:
+    for word,tool in [('параллелепипед','solid_box'),('спираль','helix_3d'),('лестница','arch_stair'),('выдавить','solid_extrude'),('LOFT','solid_loft'),('SWEEP','solid_sweep'),('фаска','solid_chamfer')]:
      r=await s.call_tool('search_tools',{'query':word})
      print('SEARCH',word,tool in str(r.content),flush=True)
      assert tool in str(r.content),str(r.content)[:180]
-    assert not (set(SOLIDS+ARCH)-names),set(SOLIDS+ARCH)-names
+    assert not (set(SOLIDS+ARCH+NATIVE)-names),set(SOLIDS+ARCH+NATIVE)-names
    else:
-    assert not (set(SOLIDS)&names)
+    assert not (set(SOLIDS+NATIVE)&names)
     r=await s.call_tool('call_tool',{'name':'solid_box','arguments':{}})
     assert r.isError
 asyncio.run(check(True))

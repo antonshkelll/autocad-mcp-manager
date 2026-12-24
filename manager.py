@@ -35,14 +35,15 @@ home=root.parent
 work=Path.home()/'autocad-mcp-workspace'
 key='autocad-engineering'
 SOLIDS="solid_box solid_cylinder solid_extrude solid_revolve solid_boolean solid_primitive helix_3d".split()
+NATIVE='solid_loft solid_sweep solid_edges solid_fillet solid_chamfer'.split()
 ARCH="arch_wall arch_opening arch_stair arch_grid arch_room arch_plan_from_spec arch_schedule arch_rooms_detect arch_dimension_chains".split()
 def env_for(folder,backend,edit):
  if ',' in str(folder):raise ValueError('Путь содержит запятую. Выберите профиль без запятой.')
  live=edit and backend=='com'
- pins=['spds_autocad','drawing_info','entity_list','cad_batch','layer_list','system_capabilities']+(ARCH if edit else [])+(SOLIDS if live else [])
+ pins=['spds_autocad','drawing_info','entity_list','cad_batch','layer_list','system_capabilities']+(ARCH if edit else [])+(SOLIDS+NATIVE if live else [])
  return dict(ENABLE_3D=str(live).lower(),DISCOVERY_PINNED=','.join(pins),AUTOCAD_MCP_BACKEND=backend,ALLOWED_PATHS=str(folder),READ_ONLY=str(not edit).lower(),CAD_LAUNCH='never',CAD_SEAT='guard',LISP_POLICY='off',TOOL_DENYLIST='system_run_command,system_run_lisp',TOOL_PACKS='all',DISCOVERY_MODE='search',MCP_CLIENT='desktop',FASTMCP_SHOW_SERVER_BANNER='false')
 def entry(edit,backend):
- return dict(command=str(root/'python.exe'),args=['-X','utf8',str(root/'spds_bridge.py')],env=env_for(work,backend,edit))
+ return dict(command=str(root/'python.exe'),args=['-X','utf8',str(root/'native_bridge.py')],env=env_for(work,backend,edit))
 rows=[]
 def record(state,msg):
  rows.append(state+'   '+msg)
@@ -114,13 +115,18 @@ def attached():
   h=win32api.OpenProcess(0x410,False,pid)
   return Path(win32process.GetModuleFileNameEx(h,0)).resolve()==Path(sys.executable).resolve() and engine==backend and count>0 and win32process.GetProcessTimes(h)['CreationTime'].timestamp()<=t+1
  except Exception:return False
-def legacy(edit,backend):
+def before_native(edit,backend):
  e=entry(edit,backend)
+ e['args'][-1]=str(root/'spds_bridge.py')
+ e['env']['DISCOVERY_PINNED']=','.join(n for n in e['env']['DISCOVERY_PINNED'].split(',') if n not in NATIVE)
+ return e
+def legacy(edit,backend):
+ e=before_native(edit,backend)
  e['args'][-1]=str(root/'bridge.py')
  e['env']['DISCOVERY_PINNED']=e['env']['DISCOVERY_PINNED'].removeprefix('spds_autocad,')
  return e
 def previous_install(old):
- if any(old==legacy(x,b) for x in (False,True) for b in ('ezdxf','com')):return True
+ if any(old in (legacy(x,b),before_native(x,b)) for x in (False,True) for b in ('ezdxf','com')):return True
  if not isinstance(old,dict) or not isinstance(old.get('command'),str):return False
  exe=Path(old['command'])
  bridge=exe.with_name('bridge.py') if exe.name else None

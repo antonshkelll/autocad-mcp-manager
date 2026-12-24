@@ -8,6 +8,8 @@
 
 **Version 4** · Windows x64 · [Страница релиза и контрольная сумма](https://github.com/antonshkelll/autocad-mcp-manager/releases/latest)
 
+**AutoCAD 2021 x64** · [LOFT, SWEEP, скругление и фаска рёбер](docs/guide.md#native). Расширение входит в EXE. После обновления перезапустите AutoCAD и Claude.
+
 Менеджер подключает Claude Desktop к AutoCAD на одном компьютере. Первую проверку можно провести без AutoCAD на тестовом чертеже. Отдельно устанавливать Python и вводить ключ API не нужно.
 
 В EXE встроен [помощник СПДС](spds-autocad/SKILL.md). Попросите Claude вызвать `spds_autocad` перед оформлением листа.

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ApplicationPackage SchemaVersion="1.0" AutodeskProduct="AutoCAD" Name="AutoCAD MCP Manager" AppVersion="4.0.0" Description="Native model operations" ProductCode="{678D1AD0-82C2-4A26-B924-779D02608A1F}">
+ <CompanyDetails Name="AutoCAD MCP Manager"/>
+ <Components>
+  <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R24.0" SeriesMax="R24.0"/>
+  <ComponentEntry AppName="CadMcp4" AppType=".Net" ModuleName="./Contents/CadMcp4.dll" LoadOnCommandInvocation="True" LoadOnAutoCADStartup="False">
+   <Commands GroupName="CADMCP4"><Command Local="ACMCP4RUN" Global="ACMCP4RUN"/></Commands>
+  </ComponentEntry>
+ </Components>
+</ApplicationPackage>

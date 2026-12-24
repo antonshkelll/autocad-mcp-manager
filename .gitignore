@@ -13,3 +13,8 @@ handshake.json
 options.json
 demo-plate.*
 
+
+native/*.dll
+native/*.scr
+native/*.txt
+native/*.log

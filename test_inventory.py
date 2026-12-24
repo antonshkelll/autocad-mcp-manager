@@ -16,7 +16,7 @@ async def run(folder):
    for tool in tools:jsonschema.Draft202012Validator.check_schema(tool.inputSchema)
    print('Schemas',len(tools),flush=True)
 
-   assert set(SOLIDS+ARCH)<={t.name for t in tools}
+   assert set(SOLIDS+ARCH+NATIVE)<={t.name for t in tools}
    assert not {'system_run_lisp','system_run_command'}&{t.name for t in tools}
    Path('tools.md').write_text('# AutoCAD MCP Manager · Version 4\n\nСнимок каталога для режима COM с редактированием. Проверены описания параметров, выполнение зависит от AutoCAD и чертежа. Используйте имя в запросе к Claude.\n\n'+'\n'.join('- `'+t.name+'` — '+(t.description or '').split('\n')[0][:140] for t in sorted(tools,key=lambda t:t.name)),encoding='utf8')
 with tempfile.TemporaryDirectory() as folder:asyncio.run(run(folder))

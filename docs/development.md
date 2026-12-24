@@ -1,5 +1,7 @@
 # Компоненты и сборка
 
+Для сборки требуются библиотеки из установленного AutoCAD 2021 x64 в Program Files/Autodesk/AutoCAD 2021. build.ps1 вызывает native/build.ps1. В EXE входят CadMcp4.dll, PackageContents.xml и native_bridge.py. Для проверки геометрии соберите Tests.dll через native/test.ps1. Если консоль не разрешает загрузку, проверьте код, загрузите Tests.dll через NETLOAD в отдельной тестовой сессии и выполните MCP4VERIFY. Результат записывается в native/test.log.
+
 ## Что входит в репозиторий
 
 | Файл | Назначение |

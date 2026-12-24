@@ -66,7 +66,7 @@ class Manager {
  }}finally{File.Delete(path);}
  }
  static void InstallSkill(string dir){
- foreach(string name in new[]{"spds-autocad.zip","spds_bridge.py"}){
+ foreach(string name in new[]{"spds-autocad.zip","spds_bridge.py","native_bridge.py"}){
  string target=Path.Combine(dir,name);Safe(target);
  using(var input=Res(name)){
  if(File.Exists(target)){
@@ -80,6 +80,27 @@ class Manager {
  }
  }
  }
+ }
+ static void Bundle(bool remove){
+ string p=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),@"Autodesk\ApplicationPlugins\CadMcp4.bundle");
+ if(mock)p=home+@"\CadMcp4.bundle";
+ Safe(p);Safe(p+@"\Contents");
+ if(!remove)Directory.CreateDirectory(p+@"\Contents");
+ foreach(var n in new[]{"CadMcp4.dll","PackageContents.xml"}){
+ string path=p+(n.EndsWith(".dll")?@"\Contents\":@"\")+n;
+ Safe(path);
+ using(var src=Res(n)){
+ if(File.Exists(path)){
+ using(var sha=SHA256.Create())using(var current=File.OpenRead(path)){
+ if(!Convert.ToBase64String(sha.ComputeHash(src)).Equals(Convert.ToBase64String(sha.ComputeHash(current))))throw new IOException("Конфликт файлов CadMcp4.bundle. Проверьте папку расширения.");
+ }
+ if(remove)File.Delete(path);
+ }else if(!remove){
+ string tmp=path+"."+Guid.NewGuid();
+ try{using(var f=File.Open(tmp,FileMode.CreateNew,FileAccess.Write))src.CopyTo(f);File.Move(tmp,path);}
+ finally{if(File.Exists(tmp))File.Delete(tmp);}
+ }
+ }}
  }
  static void Prepare(bool repair){
  Show("Проверяем компоненты","Сверяем файлы программы с контрольными суммами.","Подготовка среды");
@@ -99,7 +120,7 @@ class Manager {
  switch(verdict){
  case "EDIT":Show("Чтение DWG проверено","Разрешены 3D и редактирование. Проверьте создание тела на копии чертежа.","Проверка не изменяла DWG");break;
  case "PASS":Show("Подключено для чтения","Claude запросил инструменты. Менеджер прочитал открытый DWG через MCP.","Проверка пройдена");break;
- case "RESTART":case "OFFRESTART":Show("Перезапустите Claude","Закройте Claude через значок в трее. Откройте его снова и нажмите «Проверить».",verdict=="RESTART"?"AutoCAD оставьте открытым":"Пока настроен только DXF. AutoCAD COM не найден.");break;
+ case "RESTART":case "OFFRESTART":Show("Перезапустите Claude","Выйдите из Claude через трей. Для новых 3D-команд сохраните DWG и перезапустите также AutoCAD 2021.",verdict=="RESTART"?"После перезапуска откройте копию DWG":"Пока настроен только DXF. AutoCAD COM не найден.");break;
  case "NOCLIENT":Show("Нет ответа Claude","Полностью закройте Claude через значок в трее и откройте снова. Затем повторите проверку.",detail);break;
  case "NOCAD":Show("Нет ответа AutoCAD","Откройте копию DWG в AutoCAD. Завершите текущую команду и повторите проверку.",detail);break;
  case "CONFIG":Show("Проверьте настройки Claude","Не удалось безопасно настроить подключение. Закройте Claude и повторите проверку.",detail);break;
@@ -125,6 +146,8 @@ class Manager {
  if(mock){cfg=home+@"\mock.json";File.WriteAllText(cfg,"{\"preferences\":{\"sample\":true}}");com=false;}
  if(remove&&!Directory.Exists(root))throw new IOException("Среда ещё не установлена.");
  Prepare(repair);
+ if(mock){Bundle(false);Bundle(true);}
+ else if(!remove&&act!="demo"&&(Type.GetTypeFromProgID("AutoCAD.Application.24")!=null||Type.GetTypeFromProgID("AutoCAD.Application.24.0")!=null))Bundle(false);
  if(mock){
  Run(root,"apply");if(verdict!="OFFRESTART")throw new IOException("Config test failed "+verdict);
  Run(root,"apply");if(verdict!="NOCLIENT")throw new IOException("Client check failed "+verdict);
@@ -132,7 +155,7 @@ class Manager {
  else{
  if(act!="demo"&&act!="remove"&&!File.Exists(cfg)&&!Directory.Exists(store)&&!Directory.Exists(classic))act="absent";
  Run(root,repair?"apply":act);
- if(remove&&verdict=="REMOVED")Directory.Delete(root,true);
+ if(remove&&verdict=="REMOVED"){Bundle(true);Directory.Delete(root,true);}
  Outcome();}
  }catch(Exception e){Log(e.ToString());if(mock)Environment.ExitCode=1;Show("Проверка остановлена",e is IOException&&e.GetType()==typeof(IOException)&&e.Message.Length<105?e.Message:"Проверьте журнал и выберите «Восстановить» в меню •••.","Данные проверки в журнале");}
  w.Dispatcher.Invoke(new Action(delegate{busy=false;Get<Button>("go").IsEnabled=Get<Button>("menu").IsEnabled=true;Get<Button>("go").Content="Проверить";Get<ProgressBar>("bar").IsIndeterminate=false;if(mock)w.Close();}));
