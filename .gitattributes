@@ -7,3 +7,4 @@
 *.dxf binary
 *.xlsx binary
 *.ico binary
+graphs/*.html linguist-generated=true
