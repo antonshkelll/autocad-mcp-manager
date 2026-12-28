@@ -1,6 +1,6 @@
 # AutoCAD MCP Manager · Version 6
 
-[Скачать EXE для Windows x64](https://github.com/antonshkelll/autocad-mcp-manager/blob/download-v6/AutoCAD-MCP-Manager-V6.exe?raw=true) · [Все версии](../README.md) · [Испытания](build6.md)
+[Скачать EXE для Windows x64](https://github.com/antonshkelll/autocad-mcp-manager/blob/7893d6c6fb265cae4ecfc0f86b2e94becbad85b8/AutoCAD-MCP-Manager-V6.exe?raw=true) · [Все версии](../README.md) · [Испытания](build6.md)
 
 [Передача между AutoCAD и nanoCAD, подготовка кровли для ЛИРЫ](roof6.md) · Экспериментальный режим. Перед работой проверьте на копии.
 

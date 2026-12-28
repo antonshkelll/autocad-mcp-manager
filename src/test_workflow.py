@@ -33,6 +33,14 @@ async def workflow():
         copy=await call_one('restore_copy',snapshot_id=snap['id'])
         assert (folder/plan['file']).read_bytes()==(folder/copy['file']).read_bytes()
         print('IFC DXF AUDIT RESTORE PASS',flush=True)
+        status=await call_one('lira_status')
+        assert 'sapr' in status
+        (folder/'solver.csv').write_bytes('Узел;Z\n1;0,2\n'.encode('cp1251'))
+        table=await call_one('lira_table',filename='solver.csv')
+        assert table['rows']==[['1','0,2']]
+        for cmd,args in [('lira_scheme',dict(transfer='bad')),('lira_calculate',dict(filename='file.lir')),('lira_results',dict(filename='invalid.lir',kind='nodes',ids=[1],case=1))]:
+            assert (await s.call_tool(cmd,args)).isError
+        print('LIRA STATUS CSV GUARDS PASS',flush=True)
         import csv
         result=await call_one('cad_skill_route',request='Из нанокада в ЛИРУ передай кровлю и верни прогиб')
         assert 'roof' in [item['id'] for item in result['matches']]

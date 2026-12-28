@@ -6,7 +6,7 @@
 
 ## Version 6
 
-**[Передача DWG и обмен с ЛИРОЙ](docs/roof6.md)** · В экспериментальном режиме можно передать сохранённую копию между AutoCAD и nanoCAD, подготовить DXF осей кровли и вернуть проверенные данные из CSV на отдельную схему. Прямого управления расчётом нет. Каждый модуль проверяется отдельно. Можно работать с nanoCAD и ЛИРОЙ без AutoCAD.
+**[Передача DWG и обмен с ЛИРОЙ](docs/roof6.md)** · В экспериментальном режиме можно передать сохранённую копию между AutoCAD и nanoCAD, подготовить DXF осей кровли и вернуть проверенные данные из CSV на отдельную схему. Добавлены команды создания стержневой схемы в ЛИРА-САПР и запуска расчёта на копии готовой модели LIR или FEP. Каждый модуль проверяется отдельно. Можно работать с nanoCAD и ЛИРОЙ без AutoCAD.
 
 **Обновление.** Суммы в Excel видны сразу. Blender автоматически отодвигает камеру, если модель выходит за кадр. Добавлены виды из STL и экспериментальный путь для сложных тел DWG в AutoCAD 2021. Расширены проверки русских запросов и совместимости установщика.
 
@@ -14,7 +14,7 @@
 
 Расчёт материалов, Excel с проверкой цен, обмер и аудит DWG, фасады и сечения, библиотека блоков, профили бюро и восстановление копий. [20 карточек стандартов](docs/standards.md). Работа с AutoCAD не требует Blender или Revit.
 
-<a href="https://github.com/antonshkelll/autocad-mcp-manager/blob/download-v6/AutoCAD-MCP-Manager-V6.exe?raw=true"><img src="src/assets/download6.svg" width="245" alt="Скачать EXE · V6 ↓"></a> <a href="docs/version6.md"><img src="src/assets/guide6.svg" width="245" alt="Инструкция · V6 →"></a>
+<a href="https://github.com/antonshkelll/autocad-mcp-manager/blob/7893d6c6fb265cae4ecfc0f86b2e94becbad85b8/AutoCAD-MCP-Manager-V6.exe?raw=true"><img src="src/assets/download6.svg" width="245" alt="Скачать EXE · V6 ↓"></a> <a href="docs/version6.md"><img src="src/assets/guide6.svg" width="245" alt="Инструкция · V6 →"></a>
 
 ## Version 5
 

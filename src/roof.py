@@ -74,6 +74,12 @@ def status(live):
     out=dict(nano='Найден · нет связи' if 'nano' in found else 'Не найден',
              lira=(names[0]+' · файлы' if len(names)==1 else 'Несколько · выберите в чате' if names else 'Не найдена'))
     if live:
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT,r'LiraSapr.Application\CLSID'):
+                import lira_bridge
+                if lira_bridge.native('status')['sapr']=='COM':out['lira']='Готов · ЛИРА-САПР COM'
+        except Exception:pass
         try:out['nano']='Готов · '+nano()['via']
         except Exception:pass
     return out
