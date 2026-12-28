@@ -15,7 +15,7 @@
 | build.ps1, preview.ps1 | Сборка EXE и создание снимка интерфейса |
 | testconfig.py | Тесты конфигурации с временной папкой |
 
-В комплект входят [Python 3.12.10 для Windows x64](https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip), [U-C4N 1.9.0](https://github.com/U-C4N/Autocad-MCP/tree/1a8c3415a83bfdbfd491211fb30ffc43b16c291e) и [C48H74 0.3.1](https://github.com/C48H74/autocad-mcp/tree/b296bf0508bbbe9d244b821624a97a6b6d2ca5d9). Условия распространения сторонних компонентов находятся в [licenses](../licenses). Прямой вызов AutoLISP и произвольных команд отключён. Связь MCP работает через стандартные потоки процесса.
+В комплект входят [Python 3.12.10 для Windows x64](https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip), [U-C4N 1.9.0](https://github.com/U-C4N/Autocad-MCP/tree/1a8c3415a83bfdbfd491211fb30ffc43b16c291e) и [C48H74 0.3.1](https://github.com/C48H74/autocad-mcp/tree/b296bf0508bbbe9d244b821624a97a6b6d2ca5d9). Условия распространения сторонних компонентов находятся в [licenses](../src/licenses). Прямой вызов AutoLISP и произвольных команд отключён. Связь MCP работает через стандартные потоки процесса.
 
 ## Сборка из корня проекта
 

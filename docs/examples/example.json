@@ -1,0 +1,78 @@
+{
+  "profile": {
+    "organization": "Учебная мастерская",
+    "project_code": "ПРИМЕР-01",
+    "title": "Проекции объёмов",
+    "scale": 100,
+    "sheet": "A3",
+    "units": "mm",
+    "layers": [
+      "Стены",
+      "Оси"
+    ],
+    "stamp_block": "АР-Штамп"
+  },
+  "items": [
+    {
+      "kind": "block",
+      "name": "Газобетон, учебный пример",
+      "length_m": 10,
+      "height_m": 3,
+      "thickness_m": 0.3,
+      "openings": [
+        {
+          "width_m": 2,
+          "height_m": 2
+        }
+      ],
+      "block_m3": 0.036,
+      "waste_pct": 5,
+      "price": 100,
+      "source": "Условная цена для примера"
+    },
+    {
+      "kind": "rebar",
+      "name": "Арматура по ведомости",
+      "length_m": 6,
+      "count": 10,
+      "kg_per_m": 0.888,
+      "price": 50,
+      "source": "Условная цена для примера"
+    },
+    {
+      "kind": "insulation",
+      "name": "Утеплитель",
+      "length_m": 5,
+      "height_m": 3,
+      "layers": 2,
+      "pack_m2": 4,
+      "price": 10,
+      "source": "Условная цена для примера"
+    },
+    {
+      "kind": "resource",
+      "name": "Доставка",
+      "unit": "рейс",
+      "qty": 1
+    }
+  ],
+  "boxes": [
+    [
+      0,
+      0,
+      0,
+      4,
+      5,
+      3
+    ],
+    [
+      4,
+      0,
+      0,
+      2,
+      4,
+      2
+    ]
+  ],
+  "cut_y_m": 2
+}

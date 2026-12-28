@@ -14,10 +14,13 @@ options.json
 demo-plate.*
 
 
-native/*.dll
-native/*.scr
-native/*.txt
-native/*.log
+src/native/*.dll
+src/native/*.scr
+src/native/*.txt
+src/native/*.log
 attribution.zip
 
 payload6.zip
+
+skillwheels/
+src/graphify-out/

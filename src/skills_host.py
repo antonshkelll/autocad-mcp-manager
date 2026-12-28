@@ -15,6 +15,11 @@ RULES={
 'drafting':('drafting','Размеры создавай через dimension_linear или dimension_aligned, штриховку через entity_create_hatch. Проверь типы.','штрихов|заштрих|размерн|простав.*размер'),
 'solid':('solid','Вызови engineering_help. Проверь габариты, пересечения и результат предпросмотра.','лофт|loft|sweep|лестниц|3d|3д|объемн|винтов|окно|дверь')}
 RULES.update({
+'budget':('', 'Сначала material_takeoff, затем estimate_excel. Уточни цены и дату, исходные объёмы через measure_objects. Не угадывай расценки.', 'смет|материал|цен[аыу]|стоимост|закуп|кирпич|блоков|бетон|утеплит|арматур|эксель|excel'),
+'views':('', 'building_views создаёт отдельные контуры фасадов, плана и разреза из IFC или осевых тел. Нужна координата Y в метрах.', 'фасад|разрез|проекци'),
+'review':('', 'Вызови drawing_audit и standards_ru, для требований бюро office_profile. Отделяй найденные отклонения от непроверенных требований.', 'гост|спдс|ескд|проверь|проверка|дубли|аудит|толщин.*лини'),
+'library':('', 'library_dxf создаёт набор блоков в отдельном файле. Для настроек организации save_profile, office_profile.', 'библиотек|блоки|организац|шаблон|профил.*бюро'),
+'history':('', 'project_snapshot перед изменениями, project_history для журнала, restore_copy для восстановления в новый файл. Для отката группы уточни активность транзакции.', 'истори|откат|снимок|восстанов|резервн'),
 'blender':('', 'blender_scene создаёт сцену из параллелепипедов в метрах. Уточни материал, свет, положение камеры.','рендер|визуализац|материал|освещен|камер|blender|блендер'),
 'ifc':('', 'ifc_read читает свойства и объёмы из файла, ifc_create создаёт отдельную модель IFC4.','ifc|ифс|объем|open bim'),
 'revit':('', 'revit_read читает семейства, элементы и ведомости открытого проекта.','revit|ревит|семейств|ведомост'),
@@ -73,7 +78,7 @@ def start():
     sys.path.insert(0,str(ROOT/'pro'))
     import server
     from discovery.aliases import TOOL_ALIASES,ToolAliases
-    msg='Отвечай по-русски. Перед профильным заданием вызови cad_skill_route с фразой пользователя, затем cad_skill_read только для подходящих навыков. Оригиналы на английском и испанском трактуй по-русски. Сверяй доступность инструментов, не выполняй сторонние скрипты. DXF создавай только по запросу, отдельно от DWG. Не выдумывай размеры и реквизиты.'
+    msg='Отвечай по-русски. Перед профильным заданием вызови cad_skill_route с фразой пользователя, затем cad_skill_read только для подходящих навыков. Оригиналы на английском и испанском трактуй по-русски. Сверяй доступность инструментов, не выполняй сторонние скрипты. DXF создавай только по запросу, отдельно от DWG. Не выдумывай размеры и реквизиты. Для СПДС и ГОСТ вызови standards_ru. Перед массовой правкой предложи project_snapshot и уточни профиль организации. Для расценок нужен источник.'
     orig=server._server_instructions
     server._server_instructions=lambda *a,**kw:msg+'\n'+orig(*a,**kw)
     server.mcp.instructions=msg+'\n'+(server.mcp.instructions or '')
@@ -97,5 +102,7 @@ def start():
             return await asyncio.to_thread(render,skill,data,Path(os.environ['ALLOWED_PATHS']))
     import integrations
     integrations.register(server)
+    import engineering_ru
+    engineering_ru.register(server)
     import native_bridge
 if __name__=='__main__':start()

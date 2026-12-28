@@ -43,6 +43,8 @@ def env_for(folder,backend,edit):
  if ',' in str(folder):raise ValueError('Путь содержит запятую. Выберите профиль без запятой.')
  live=edit and backend=='com'
  pins=['cad_skill_route','cad_skill_read','app_status','ifc_read','revit_read']+(['cad_skill_dxf','blender_scene','ifc_create','backup_dwg'] if edit else [])+['spds_autocad','drawing_info','entity_list','cad_batch','layer_list','system_capabilities']+(ARCH if edit else [])+(SOLIDS+NATIVE+DRAFT if live else [])
+ from engineering_ru import READ,WRITE
+ pins+=READ+(WRITE+['transaction_begin','transaction_commit','transaction_rollback','drawing_diff'] if edit else [])
  return dict(ENABLE_3D=str(live).lower(),DISCOVERY_PINNED=','.join(pins),AUTOCAD_MCP_BACKEND=backend,ALLOWED_PATHS=str(folder),READ_ONLY=str(not edit).lower(),CAD_LAUNCH='never',CAD_SEAT='guard',LISP_POLICY='off',TOOL_DENYLIST='system_run_command,system_run_lisp',TOOL_PACKS='all',DISCOVERY_MODE='search',MCP_CLIENT='desktop',FASTMCP_SHOW_SERVER_BANNER='false')
 def entry(edit,backend):
  return dict(command=str(root/'python.exe'),args=['-X','utf8',str(root/'skills_host.py')],env=env_for(work,backend,edit))
@@ -65,6 +67,9 @@ async def connect(folder,backend='ezdxf',alt=False,readonly=False):
     names={t.name for t in (await s.list_tools()).tools}
     if not ({'status','dxf_info'} if alt else {'drawing_info','search_tools'})<=names:raise ValueError('Отсутствуют обязательные инструменты')
     if not alt:
+     from engineering_ru import READ,WRITE
+     required=set(READ+([] if readonly else WRITE))
+     if not required<=names or (readonly and set(WRITE)&names):raise ValueError('Каталог инженерных инструментов')
      if not {'spds_autocad','cad_skill_route','ifc_read','revit_read','app_status'}<=names:raise ValueError('SPDS missing')
      guide=await s.call_tool('spds_autocad',{})
      if guide.isError or '21.501-2018' not in guide.content[0].text:raise ValueError('SPDS check failed')
@@ -132,6 +137,10 @@ def previous_install(old):
  for mode in (False,True):
   for back in ('com','ezdxf'):
    prior=entry(mode,back)
+   import copy
+   previous=copy.deepcopy(prior)
+   previous['env']['DISCOVERY_PINNED']=previous['env']['DISCOVERY_PINNED'].split(',standards_ru')[0]
+   if old==previous:return True
    prior['env']['DISCOVERY_PINNED']=','.join(n for n in prior['env']['DISCOVERY_PINNED'].split(',') if n not in DRAFT)
    if old==prior:return True
    for field in ('command',):

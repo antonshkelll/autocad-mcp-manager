@@ -74,12 +74,12 @@ class Manager {
  }}finally{File.Delete(path);}
  }
  static void InstallSkill(string dir){
- foreach(string name in new[]{"skills_host.py","integrations.py","cad_skills.zip","scene6.py","Revit6.cs","attribution.zip","spds-autocad.zip","spds_bridge.py","native_bridge.py"}){
+ foreach(string name in new[]{"quantities.py","engineering_ru.py","office_ru.py","drawing_ru.py","standards_ru.json","skills_host.py","integrations.py","cad_skills.zip","scene6.py","Revit6.cs","attribution.zip","spds-autocad.zip","spds_bridge.py","native_bridge.py"}){
  string target=Path.Combine(dir,name);Safe(target);
- if(name=="native_bridge.py"&&File.Exists(target)){
+ if((name=="native_bridge.py"||name=="skills_host.py")&&File.Exists(target)){
  string hash;
  using(var alg=SHA256.Create())using(var current=File.OpenRead(target))hash=BitConverter.ToString(alg.ComputeHash(current)).Replace("-","");
- if(hash=="67A86141FC0477F58CCAAD1952B8454265DA05BA5215B529064C3835F883D0A4"){
+ if((name=="skills_host.py"&&hash=="96747741055FB97A1E2EAB5EA204AFA19660EBB569E04BE8353884ED7EB96525")||(name=="native_bridge.py"&&hash=="67A86141FC0477F58CCAAD1952B8454265DA05BA5215B529064C3835F883D0A4")){
  string stage=target+"."+Guid.NewGuid();
  try{using(var r=Res(name))using(var f=File.Open(stage,FileMode.CreateNew,FileAccess.Write))r.CopyTo(f);
  File.Replace(stage,target,target+"."+Guid.NewGuid()+".bak");}

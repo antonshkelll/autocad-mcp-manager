@@ -4,4 +4,6 @@
 *.cs diff
 *.py diff
 *.md diff
-
+*.dxf binary
+*.xlsx binary
+*.ico binary

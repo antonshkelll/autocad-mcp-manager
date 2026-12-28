@@ -1,0 +1,124 @@
+"""Engineering extensions for AutoCAD MCP Manager Version 6."""
+import asyncio,datetime,json,re,os
+from pathlib import Path
+import drawing_ru as cad
+import office_ru as office
+import quantities as q
+from integrations import ROOT,workspace,unique
+
+READ='standards_ru material_takeoff drawing_audit measure_objects office_profile project_history'.split()
+WRITE='estimate_excel building_views library_dxf save_profile project_snapshot restore_copy'.split()
+def standards(query):
+    refs=json.loads((ROOT/'standards_ru.json').read_text('utf8'))
+    terms=re.findall(r'[а-яёa-z0-9.-]+',query.lower().replace('ё','е'))[:25]
+    def score(r):
+        text=(r['topics']+' '+r['id']).lower()
+        return sum(1 for t in terms if len(t)>1 and (t[:5] if t.isalpha() else t) in text)
+    if terms:refs=[r for r in sorted(refs,key=score,reverse=True) if score(r)]
+    return dict(checked='2026-12-28',items=refs,notice='Карточки Росстандарта и авторские подсказки. Уточнить область действия, изменения и требования договора на дату выпуска. Не удостоверять соответствие. Для определения сметной стоимости отдельно проверить действующую методику 421/пр и ФГИС ЦС.')
+def calc(items,filename):
+    cache=None;out=[];seen=set()
+    for r in items:
+        r=dict(r)
+        if 'handles' in r:
+            if 'net_m3' in r or 'openings' in r:raise ValueError('Нельзя повторно вычитать объём или проёмы')
+            if cache is None:cache=cad.inventory(filename)
+            handles=r.pop('handles')
+            if not isinstance(handles,list) or not handles or seen.intersection(handles):raise ValueError('Пустой или повторный выбор тел')
+            seen.update(handles)
+            result=cad.measure(cache,'',handles,'volume','auto')
+            r['net_m3']=result['total']
+            r['ref']=(','.join(handles))[:100]
+        out.append(r)
+    return q.budget(out)
+def journal(entry=None):
+    f=office.base()/'actions.jsonl'
+    if f.is_symlink():raise ValueError('Недопустимый путь')
+    if entry:
+        if f.exists() and f.stat().st_size>5000000:f.rename(unique('.jsonl'))
+        with f.open('a',encoding='utf8') as stream:stream.write(json.dumps(entry)+'\n')
+    elif f.exists():
+        return [json.loads(row) for row in f.read_text('utf8').splitlines()[-100:]]
+    return []
+def register(server):
+    from fastmcp.server.middleware import Middleware
+    from discovery.aliases import TOOL_ALIASES,ToolAliases
+    edit=not server.config.settings.read_only
+    if edit:
+        class History(Middleware):
+            async def on_call_tool(self,context,call_next):
+                name=context.message.name
+                if name=='call_tool':name=(context.message.arguments or {}).get('name','call_tool')
+                if not re.fullmatch('[a-z0-9_]{1,70}',str(name)):name='other'
+                result='exception'
+                try:
+                    value=await call_next(context)
+                    result='error' if getattr(value,'isError',False) else 'returned'
+                    return value
+                finally:
+                    try:journal(dict(time=datetime.datetime.now().isoformat(timespec='seconds'),tool=name,status=result))
+                    except Exception:pass
+        server.mcp.add_middleware(History())
+    def tool(title,write=False):
+        def wrap(fn):
+            TOOL_ALIASES[fn.__name__]=ToolAliases(synonyms=tuple(title.lower().split()))
+            return server.cad_tool(summary=title,cost='mutate' if write else 'read')(server.mcp.tool(tags={'create' if write else 'query'},annotations={'readOnlyHint':not write})(fn))
+        return wrap
+    @tool('Стандарты ГОСТ СПДС ЕСКД')
+    async def standards_ru(query:str='')->dict:
+        """Найди действовавшие при сверке стандарты по теме или номеру. Пустая строка — все карточки. Перед выпуском сверь изменения по ссылкам."""
+        return standards(query)
+    @tool('Обмер площадь объём тела слои')
+    async def measure_objects(mode:str,layer:str='',handles:list[str]|None=None,filename:str='',unit:str='auto')->dict:
+        """Активный DWG или filename DXF в рабочей папке. area — сумма площадей, volume — фактические объёмы тел DWG. Задай слой или handle. unit auto/mm/cm/m. Не суммируй наложения и дубли."""
+        return cad.measure(await asyncio.to_thread(cad.inventory,filename),layer,handles or [],mode,unit)
+    @tool('Материалы расчёт кирпич блоки бетон утеплитель арматура')
+    async def material_takeoff(items:list[dict],filename:str='')->dict:
+        """По каждой позиции нужны name, kind, при необходимости waste_pct, price (руб. за единицу), source, ref.
+        Для concrete, brick, block задай net_m3 или handles тел DWG либо length_m, height_m, thickness_m, count одинаковых стен, openings=[{width_m,height_m,count}] на одну стену без наложений. brick требует pieces_per_m3 по раскладке, block — block_m3.
+        insulation: length_m,height_m,layers,openings и опционально pack_m2. rebar: length_m,count,kg_per_m по спецификации. resource: qty,unit. Не угадывай проектные параметры, цены, запас и единицы."""
+        return await asyncio.to_thread(calc,items,filename)
+    @tool('Проверка чертежа размеры дубли штамп коллизии')
+    async def drawing_audit(filename:str='',profile:str='')->dict:
+        """Читает открытый DWG или DXF из рабочей папки. Проверяет дубли линий, подмену размеров, слои и листы. Передавай имя профиля для сверки требований. Не объявляй чертёж соответствующим ГОСТ."""
+        return cad.audit(await asyncio.to_thread(cad.inventory,filename),office.profile(profile))
+    @tool('Профиль организации реквизиты штамп слои')
+    async def office_profile(name:str='')->dict:
+        """Список локальных профилей либо настройки бюро по имени. Применяй значения как данные, проверь их с пользователем. Для spds_sheet передавай sheet как format, title и согласованные cells."""
+        if name:return office.profile(name)
+        return dict(profiles=sorted(p.stem[7:] for p in office.base().glob('office-*.json')))
+    @tool('История операций снимки откат')
+    async def project_history()->dict:
+        """Список сохранённых контрольных копий и последних 100 вызовов MCP в режиме правки. returned означает возврат ответа, не гарантирует изменения. Для восстановления вызывай restore_copy."""
+        return dict(snapshots=office.history(),calls=journal(),scope='Изменения вручную не записываются. Для группы правок transaction_begin и transaction_commit. transaction_rollback только после согласования потери изменений.')
+    if not edit:return
+    @tool('Смета Excel стоимость закупка',True)
+    async def estimate_excel(items:list[dict],project:str,region:str,as_of:str,filename:str='')->dict:
+        """Создать XLSX по тем же позициям, что material_takeoff. Уточнить регион, дату цен ГГГГ-ММ-ДД, источники и учёт НДС. Не подставлять расценки и индексы. Предварительный ресурсный расчёт."""
+        data=await asyncio.to_thread(calc,items,filename)
+        path=unique('.xlsx')
+        try:await asyncio.to_thread(q.workbook,data,path,project,region,as_of)
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise
+        return dict(file=str(path),total_rub=data['total_rub'],missing=data['missing_prices'],notice=data['notice'])
+    @tool('Фасады план разрез проекции',True)
+    async def building_views(cut_y_m:float,boxes:list[list[float]]|None=None,filename:str='',handles:list[str]|None=None,profile:str='')->dict:
+        """Отдельный DXF по одному источнику: filename IFC, handles осевых параллелепипедов DWG или boxes=[x,y,z,длина,ширина,высота] в метрах. Сечение при Y в метрах. Фасады — внешние силуэты. Не выдавай за готовый раздел АР."""
+        return await asyncio.to_thread(cad.views,boxes or [],filename,handles or [],cut_y_m,office.profile(profile))
+    @tool('Библиотека блоки дверь окно лестница оси отметки',True)
+    async def library_dxf(items:list[dict],profile:str='')->dict:
+        """Создай библиотеку в новом DXF. Каждый блок: kind, x,y,width в мм, angle в градусах, text при необходимости. door, north, level или с обязательной depth: wall, opening, column, window, stair (+steps), axis (width диаметр, depth длина)."""
+        return await asyncio.to_thread(office.symbols,items,office.profile(profile))
+    @tool('Запомнить стандарты бюро профиль',True)
+    async def save_profile(name:str,data:dict)->dict:
+        """Сохрани по согласованию новый локальный профиль. Поля organization, layers (список), stamp_block, units mm/cm/m, scale (знаменатель), project_code, font, sheet A0–A4, title. При sheet в новых DXF появится эскиз листа со штампом. font — имя .ttf или .shx без пути. Не угадывай реквизиты."""
+        return office.profile(name,data)
+    @tool('Контрольная точка копия сохранённого чертежа',True)
+    async def project_snapshot(note:str,filename:str='')->dict:
+        """Перед правками сделай снимок сохранённого DWG или filename DXF. Примечание до 120 символов. Не включает внешние ссылки."""
+        return await asyncio.to_thread(office.snap,filename,note)
+    @tool('Восстановление откат копии',True)
+    async def restore_copy(snapshot_id:str)->dict:
+        """По id из project_history создай проверенную отдельную копию. Текущий DWG не перезаписывается."""
+        return await asyncio.to_thread(office.restore,snapshot_id)
