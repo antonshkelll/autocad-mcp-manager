@@ -89,6 +89,33 @@ def budget(items):
     subtotal=sum((D(str(r['cost'])) for r in rows if r['cost'] is not None),D(0))
     if subtotal>1e12:raise ValueError('Разбейте смету на части')
     return dict(rows=rows,missing_prices=missing,priced_rub=float(subtotal),total_rub=None if missing else float(subtotal),notice='Предварительная закупка. Запас и округление по строкам. Без автоматического добавления НДС, работ, доставки и индексов. Не нормативная смета.')
+def _save_cached(wb,path,rows):
+    # Only for this fixed workbook. Keep formulas live and cache initial decimal results.
+    import io,zipfile,xml.etree.ElementTree as ET
+    values={f'H{i}':r['cost'] if r['cost'] is not None else 'Нет цены' for i,r in enumerate(rows,5)}
+    total=sum((D(str(r['cost'])) for r in rows if r['cost'] is not None),D(0))
+    values[f'H{5+len(rows)}']='Нет всех цен' if any(r['cost'] is None for r in rows) else total
+    data=io.BytesIO()
+    wb.calculation.fullCalcOnLoad=True
+    wb.calculation.calcMode='auto'
+    wb.save(data)
+    ns='{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
+    with zipfile.ZipFile(data) as zin,zipfile.ZipFile(path,'w',zipfile.ZIP_DEFLATED) as zout:
+        for name in zin.namelist():
+            buf=zin.read(name)
+            if name=='xl/worksheets/sheet1.xml':
+                tree=ET.fromstring(buf)
+                for c in tree.iter(ns+'c'):
+                    if c.find(ns+'f') is None:continue
+                    v=values.pop(c.attrib['r'])
+                    c.set('t','str' if isinstance(v,str) else 'n')
+                    node=c.find(ns+'v')
+                    if node is None:node=ET.SubElement(c,ns+'v')
+                    node.text=str(v)
+                if values:raise ValueError('Не найдены формулы сметы')
+                buf=ET.tostring(tree,encoding='utf-8')
+            zout.writestr(name,buf)
+
 def workbook(data,path,project,region,as_of):
     from openpyxl import Workbook,load_workbook
     from openpyxl.styles import Font,PatternFill,Alignment
@@ -137,8 +164,15 @@ def workbook(data,path,project,region,as_of):
     w[f'H{last+1}']=f'=IF(COUNT(H5:H{last})={len(rows)},SUM(H5:H{last}),"Нет всех цен")'
     w[f'H{last+1}'].number_format='#,##0.00'
     for c in w[last+1]:c.font=Font(bold=True,color='FFFFFF');c.fill=PatternFill('solid',fgColor='18334B')
-    wb.save(path)
+    _save_cached(wb,path,rows)
     check=load_workbook(path,read_only=True)
     try:
         if len(check.sheetnames)!=2 or check.active.max_row!=last+1:raise ValueError('Некорректная книга')
     finally:check.close()
+    with_values=load_workbook(path,data_only=True,read_only=True)
+    try:
+        actual=[r[0] for r in with_values.active.iter_rows(min_col=8,max_col=8,min_row=5,values_only=True)]
+        expected=[r['cost'] if r['cost'] is not None else 'Нет цены' for r in rows]
+        expected.append(data['total_rub'] if data['total_rub'] is not None else 'Нет всех цен')
+        if actual!=expected:raise ValueError('Суммы XLSX не совпали с расчётом')
+    finally:with_values.close()

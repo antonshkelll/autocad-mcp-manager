@@ -189,15 +189,72 @@ def finish(doc,profile):
     except Exception:
         f.unlink(missing_ok=True)
         raise
-def views(boxes,filename,handles,cut,profile):
+def checked_mesh(faces,scale,volume=None):
+    if not scale or not 4<=len(faces)<=60000:raise ValueError('Нужны единицы и замкнутая сетка до 60 тысяч треугольников')
+    edges=collections.Counter()
+    result=[]
+    signed=[]
+    for f in faces:
+        if len(f)!=3 or any(len(p)!=3 or not all(math.isfinite(x) and abs(x*scale)<1e8 for x in p) for p in f):
+            raise ValueError('Некорректная вершина')
+        tri=tuple(tuple(round(x*scale,9) for x in p) for p in f)
+        if len(set(tri))<3:continue
+        if not result:origin=tri[0]
+        a,b,c=[[p[i]-origin[i] for i in range(3)] for p in tri]
+        signed.append((a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6)
+        for u,v in zip(tri,tri[1:]+tri[:1]):edges[tuple(sorted((u,v)))]+=1
+        result.append(tri)
+    if not result or any(n!=2 for n in edges.values()):raise ValueError('Сетка не замкнута или содержит неоднозначные рёбра. Проверьте исходную геометрию')
+    if volume is not None and (not math.isfinite(volume) or volume<=0 or not math.isclose(abs(math.fsum(signed)),volume*scale**3,rel_tol=.01)):
+        raise ValueError('Объём сетки расходится с телом более чем на 1 %. Проверьте геометрию')
+    return result
+
+def native_mesh(data,handles):
+    rows=data['objects']
+    if not handles or len(handles)!=len(set(handles)) or [r['handle'] for r in rows]!=handles or sum(len(r['triangles']) for r in rows)>60000:
+        raise ValueError('Ответ не соответствует выборке тел или превышен лимит')
+    result=[]
+    for row in rows:result.extend(checked_mesh(row['triangles'],SCALE.get(data['unit']),row['volume']))
+    return result
+
+def stl_mesh(filename,unit):
+    import struct
+    scale={'m':1,'mm':.001,'cm':.01}.get(unit)
+    if not scale:raise ValueError('Уточните единицы STL: mm, cm или m')
+    path=path_for(filename,'.stl')
+    if path.stat().st_size>16000000:raise ValueError('STL больше 16 МБ')
+    raw=path.read_bytes()
+    if len(raw)<84:raise ValueError('Повреждён STL')
+    n=struct.unpack_from('<I',raw,80)[0]
+    if len(raw)==84+50*n:
+        if n>60000:raise ValueError('До 60000 треугольников')
+        faces=[(a[3:6],a[6:9],a[9:12]) for a in struct.iter_unpack('<12fH',raw[84:])]
+    else:
+        if not raw.lstrip().lower().startswith(b'solid'):raise ValueError('Неверная длина STL')
+        faces=[];current=[]
+        for line in raw.decode('ascii').splitlines():
+            parts=line.lower().split()
+            if not parts:continue
+            if parts[0]=='vertex':
+                if len(parts)!=4 or len(current)>=3:raise ValueError('Неверный STL')
+                current.append(tuple(map(float,parts[1:])))
+            if parts[0]=='endfacet':
+                if len(current)!=3 or len(faces)>=60000:raise ValueError('Неверная грань STL или превышен лимит')
+                faces.append(current);current=[]
+        if current or b'endsolid' not in raw.lower():raise ValueError('Незавершённый STL')
+    return checked_mesh(faces,scale)
+
+def views(boxes,filename,handles,cut,profile,native=None,stl_unit=''):
     if sum(bool(x) for x in (boxes,filename,handles))!=1 or not math.isfinite(cut):raise ValueError('Выберите один источник и Y разреза в метрах')
-    if handles:
+    if handles and native is None:
         data=live()
         factor=SCALE.get(data['units'])
         if not factor:raise ValueError('Проверьте INSUNITS')
         boxes=[box_from_solid(r,factor) for r in data['entities'] if r['space']=='Model' and r['id'] in handles and 'volume' in r]
         if len(boxes)!=len(handles):raise ValueError('Проверьте идентификаторы 3D-тел')
-    if filename:mesh=ifc_mesh(filename)
+    if native is not None:mesh=native_mesh(native,handles)
+    elif filename.lower().endswith('.stl'):mesh=stl_mesh(filename,stl_unit)
+    elif filename:mesh=ifc_mesh(filename)
     else:mesh=list(triangles(boxes))
     engine()
     from shapely import Polygon,LineString,union_all
@@ -206,6 +263,7 @@ def views(boxes,filename,handles,cut,profile):
     segs=[LineString(s) for t in mesh if (s:=segments(t,cut))]
     if not segs:raise ValueError('Плоскость разреза не пересекает модель. Уточните Y')
     polys,unused,dangles,invalid=polygonize_full(union_all(segs))
+    if not invalid.is_empty:raise ValueError('Некорректные контуры сечения')
     if polys.is_empty:raise ValueError('Нет замкнутого сечения')
     xoff=0;counts=[]
     for label,i,j in [('Фасад XZ',0,2),('Фасад YZ',1,2),('План XY',0,1),('Разрез А–А, Y='+str(cut)+' м',-1,2)]:

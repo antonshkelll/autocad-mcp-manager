@@ -6,6 +6,10 @@
 
 ## Version 6
 
+**Обновление.** Суммы в Excel видны сразу. Blender автоматически отодвигает камеру, если модель выходит за кадр. Добавлены виды из STL и экспериментальный путь для сложных тел DWG в AutoCAD 2021. Расширены проверки русских запросов и совместимости установщика.
+
+**При переходе со старой V6** сохраните DWG, закройте AutoCAD и выйдите из Claude через трей. Запустите обновлённый EXE, нажмите «Проверить», затем откройте оба приложения и повторите проверку. [Подробнее](docs/version6.md) · [Что проверено](docs/build6.md)
+
 Расчёт материалов, Excel с проверкой цен, обмер и аудит DWG, фасады и сечения, библиотека блоков, профили бюро и восстановление копий. [20 карточек стандартов](docs/standards.md). Работа с AutoCAD не требует Blender или Revit.
 
 <a href="https://github.com/antonshkelll/autocad-mcp-manager/blob/download-v6/AutoCAD-MCP-Manager-V6.exe?raw=true"><img src="src/assets/download6.svg" width="245" alt="Скачать EXE · V6 ↓"></a> <a href="docs/version6.md"><img src="src/assets/guide6.svg" width="245" alt="Инструкция · V6 →"></a>

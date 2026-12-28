@@ -42,6 +42,7 @@ def journal(entry=None):
     return []
 def register(server):
     from fastmcp.server.middleware import Middleware
+    from server import Context
     from discovery.aliases import TOOL_ALIASES,ToolAliases
     edit=not server.config.settings.read_only
     if edit:
@@ -103,9 +104,25 @@ def register(server):
             raise
         return dict(file=str(path),total_rub=data['total_rub'],missing=data['missing_prices'],notice=data['notice'])
     @tool('Фасады план разрез проекции',True)
-    async def building_views(cut_y_m:float,boxes:list[list[float]]|None=None,filename:str='',handles:list[str]|None=None,profile:str='')->dict:
-        """Отдельный DXF по одному источнику: filename IFC, handles осевых параллелепипедов DWG или boxes=[x,y,z,длина,ширина,высота] в метрах. Сечение при Y в метрах. Фасады — внешние силуэты. Не выдавай за готовый раздел АР."""
-        return await asyncio.to_thread(cad.views,boxes or [],filename,handles or [],cut_y_m,office.profile(profile))
+    async def building_views(cut_y_m:float,boxes:list[list[float]]|None=None,filename:str='',handles:list[str]|None=None,profile:str='',stl_unit:str='',ctx:Context=None)->dict:
+        """Отдельный DXF по одному источнику: filename IFC или STL (явно задай stl_unit mm/cm/m), handles объёмных тел сохранённого DWG в модели AutoCAD 2021 или boxes=[x,y,z,длина,ширина,высота] в метрах. Сечение при Y в метрах. Фасады — внешние силуэты. Не выдавай за готовый раздел АР."""
+        native=None
+        if handles:
+            if boxes or filename:raise ValueError('Выберите один источник')
+            import native_bridge as bridge
+            handles=[bridge.handle(h) for h in handles]
+            if len(set(handles))!=len(handles) or len(handles)>128:raise ValueError('1–128 разных тел')
+            # Keep the existing fast path for axis-aligned boxes, including unsaved models.
+            data=await asyncio.to_thread(cad.live)
+            rows={r['id']:r for r in data['entities'] if r['space']=='Model' and 'volume' in r}
+            factor=cad.SCALE.get(data['units'])
+            if not factor:raise ValueError('Проверьте INSUNITS')
+            if not set(handles)<=rows.keys():raise ValueError('Выберите тела модели в активном DWG')
+            try:boxes=[cad.box_from_solid(rows[h],factor) for h in handles]
+            except ValueError:
+                native=await bridge.run(ctx,'mesh',profiles=handles,title=data['name'])
+            else:handles=[]
+        return await asyncio.to_thread(cad.views,boxes or [],filename,handles or [],cut_y_m,office.profile(profile),native,stl_unit)
     @tool('Библиотека блоки дверь окно лестница оси отметки',True)
     async def library_dxf(items:list[dict],profile:str='')->dict:
         """Создай библиотеку в новом DXF. Каждый блок: kind, x,y,width в мм, angle в градусах, text при необходимости. door, north, level или с обязательной depth: wall, opening, column, window, stair (+steps), axis (width диаметр, depth длина)."""

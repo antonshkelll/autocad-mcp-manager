@@ -73,52 +73,77 @@ class Manager {
  if(p.ExitCode!=0)throw new IOException(act=="install"?"Не удалось загрузить компоненты. Проверьте интернет и повторите.":"Не удалось выполнить проверку. Откройте журнал в меню.");
  }}finally{File.Delete(path);}
  }
+ static bool Previous(string name,string hash){
+ switch(name){
+ case "drawing_ru.py":return hash=="CC1D762E1B9825E54D9945493840DECFCA4CCFF439B6CB6D95F70E6B6C7E47B6";
+ case "engineering_ru.py":return hash=="02C01EEE5117E6833A5341C8A6B47501198AB0EC944EBFD58DEEEB8391C28944";
+ case "integrations.py":return hash=="0308932C70C835DEC84A973586602B2A12F4FDEF0569F0AF113D0222639789BB";
+ case "native_bridge.py":return hash=="15361D41496438A7AC7D5F2AFF4BF4C7BC57A8C528C0EF29F11510A0DF7EA2E8"||hash=="67A86141FC0477F58CCAAD1952B8454265DA05BA5215B529064C3835F883D0A4";
+ case "quantities.py":return hash=="F16104EE3ED8313C7F6C4A1AFB456A3B69F2A5C45A4A996804F23F3CD3989545";
+ case "scene6.py":return hash=="01472D8AA4205C1EAA17BA9FA20AE0EEA8063A2B3475743936539D461E8CBFDB";
+ case "skills_host.py":return hash=="8841E84A74EA79D1CF2FADB68BD261F818E177B06321E0ED099C7955CA206E38"||hash=="96747741055FB97A1E2EAB5EA204AFA19660EBB569E04BE8353884ED7EB96525";
+ case "CadMcp6.dll":return hash=="1ADA6B6C57D6A40E810347677D5FB9D11C14D1A69952D8A19B6841DFC7120DB6";
+ default:return false;
+ }}
+ static string Digest(Stream input){
+ using(input)using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(input)).Replace("-","");
+ }
+ static void Sync(string dir,string[] names,bool bundle,bool remove,bool inspect){
+ Safe(dir);
+ string[] paths=new string[names.Length],previous=new string[names.Length],backup=new string[names.Length];
+ bool[] change=new bool[names.Length];
+ for(int i=0;i<names.Length;i++){
+ var name=names[i];
+ var path=paths[i]=Path.Combine(dir,bundle&&name.EndsWith(".dll")?@"Contents\"+name:name);
+ Safe(path);
+ if(!File.Exists(path)){change[i]=!remove;continue;}
+ var old=previous[i]=Digest(File.OpenRead(path));
+ bool current=old==Digest(Res(name));
+ if(!current&&!Previous(name,old))throw new IOException("Изменён файл "+name+". Сохраните локальные изменения и проверьте установку.");
+ change[i]=remove||!current;
+ if(change[i]&&!mock){
+ if(bundle&&Process.GetProcessesByName("acad").Length>0)throw new IOException("Сохраните DWG и закройте AutoCAD для замены расширения. Затем повторите проверку.");
+ if(!bundle&&Process.GetProcessesByName("claude").Length>0)throw new IOException("Выйдите из Claude через трей для замены компонентов V6. Затем повторите проверку.");
+ }}
+ if(inspect)return;
+ if(!remove)Directory.CreateDirectory(bundle?Path.Combine(dir,"Contents"):dir);
+ int completed=0;
+ try{
+ for(int i=0;i<names.Length;i++){
+ if(!change[i])continue;
+ var path=paths[i];Safe(path);
+ var tmp=path+"."+Guid.NewGuid();
+ if(previous[i]!=null){
+ if(Digest(File.OpenRead(path))!=previous[i])throw new IOException("Файлы изменились во время установки.");
+ backup[i]=tmp+".bak";
+ }
+ if(remove)File.Move(path,backup[i]);
+ else try{
+ using(var f=File.Open(tmp,FileMode.CreateNew,FileAccess.Write))using(var src=Res(names[i]))src.CopyTo(f);
+ if(previous[i]==null)File.Move(tmp,path);
+ else File.Replace(tmp,path,backup[i]);
+ }finally{if(File.Exists(tmp))File.Delete(tmp);}
+ completed=i+1;
+ if(!remove&&Digest(File.OpenRead(path))!=Digest(Res(names[i])))throw new IOException("Ошибка записи компонента.");
+ }
+ }catch{
+ for(int i=completed-1;i>=0;i--)if(change[i]){
+ if(backup[i]==null)File.Delete(paths[i]);
+ else if(remove)File.Move(backup[i],paths[i]);
+ else File.Replace(backup[i],paths[i],null);
+ }
+ throw;
+ }
+ if(remove)foreach(var b in backup)if(b!=null)File.Delete(b);
+ }
  static void InstallSkill(string dir){
- foreach(string name in new[]{"quantities.py","engineering_ru.py","office_ru.py","drawing_ru.py","standards_ru.json","skills_host.py","integrations.py","cad_skills.zip","scene6.py","Revit6.cs","attribution.zip","spds-autocad.zip","spds_bridge.py","native_bridge.py"}){
- string target=Path.Combine(dir,name);Safe(target);
- if((name=="native_bridge.py"||name=="skills_host.py")&&File.Exists(target)){
- string hash;
- using(var alg=SHA256.Create())using(var current=File.OpenRead(target))hash=BitConverter.ToString(alg.ComputeHash(current)).Replace("-","");
- if((name=="skills_host.py"&&hash=="96747741055FB97A1E2EAB5EA204AFA19660EBB569E04BE8353884ED7EB96525")||(name=="native_bridge.py"&&hash=="67A86141FC0477F58CCAAD1952B8454265DA05BA5215B529064C3835F883D0A4")){
- string stage=target+"."+Guid.NewGuid();
- try{using(var r=Res(name))using(var f=File.Open(stage,FileMode.CreateNew,FileAccess.Write))r.CopyTo(f);
- File.Replace(stage,target,target+"."+Guid.NewGuid()+".bak");}
- finally{if(File.Exists(stage))File.Delete(stage);}
+ Sync(dir,new[]{"quantities.py","engineering_ru.py","office_ru.py","drawing_ru.py","standards_ru.json","skills_host.py","integrations.py","cad_skills.zip","scene6.py","Revit6.cs","attribution.zip","spds-autocad.zip","spds_bridge.py","native_bridge.py"},false,false,false);
  }
- }
- using(var input=Res(name)){
- if(File.Exists(target)){
- using(var sha=SHA256.Create())using(var current=File.OpenRead(target)){
- if(Convert.ToBase64String(sha.ComputeHash(input))!=Convert.ToBase64String(sha.ComputeHash(current)))throw new IOException("Файлы СПДС изменены. Выберите восстановление.");
- }
- }else{
- string tmp=target+"."+Guid.NewGuid();
- try{using(var output=File.Open(tmp,FileMode.CreateNew,FileAccess.Write))input.CopyTo(output);File.Move(tmp,target);}
- finally{if(File.Exists(tmp))File.Delete(tmp);}
- }
- }
- }
- }
- static void Bundle(bool remove){
+ static void Bundle(bool remove,bool inspect=false){
  string p=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),@"Autodesk\ApplicationPlugins\CadMcp6.bundle");
  if(mock)p=home+@"\CadMcp6.bundle";
  Safe(p);Safe(p+@"\Contents");
- if(!remove)Directory.CreateDirectory(p+@"\Contents");
- foreach(var n in new[]{"CadMcp6.dll","PackageContents.xml"}){
- string path=p+(n.EndsWith(".dll")?@"\Contents\":@"\")+n;
- Safe(path);
- using(var src=Res(n)){
- if(File.Exists(path)){
- using(var sha=SHA256.Create())using(var current=File.OpenRead(path)){
- if(!Convert.ToBase64String(sha.ComputeHash(src)).Equals(Convert.ToBase64String(sha.ComputeHash(current))))throw new IOException("Конфликт файлов CadMcp6.bundle. Проверьте папку расширения.");
- }
- if(remove)File.Delete(path);
- }else if(!remove){
- string tmp=path+"."+Guid.NewGuid();
- try{using(var f=File.Open(tmp,FileMode.CreateNew,FileAccess.Write))src.CopyTo(f);File.Move(tmp,path);}
- finally{if(File.Exists(tmp))File.Delete(tmp);}
- }
- }}
+ Sync(p,new[]{"CadMcp6.dll","PackageContents.xml"},true,remove,inspect);
  }
  static void Prepare(bool repair){
  Show("Проверяем компоненты","Сверяем файлы программы с контрольными суммами.","Подготовка среды");
@@ -164,9 +189,11 @@ class Manager {
  com=Type.GetTypeFromProgID("AutoCAD.Application")!=null;
  if(mock){cfg=home+@"\mock.json";File.WriteAllText(cfg,"{\"preferences\":{\"sample\":true}}");com=false;}
  if(remove&&!Directory.Exists(root))throw new IOException("Среда ещё не установлена.");
+ bool useBundle=!mock&&act!="demo"&&(remove||Type.GetTypeFromProgID("AutoCAD.Application.24")!=null||Type.GetTypeFromProgID("AutoCAD.Application.24.0")!=null);
+ if(useBundle)Bundle(remove,true);
  Prepare(repair);
  if(mock){Bundle(false);Bundle(true);}
- else if(!remove&&act!="demo"&&(Type.GetTypeFromProgID("AutoCAD.Application.24")!=null||Type.GetTypeFromProgID("AutoCAD.Application.24.0")!=null))Bundle(false);
+ else if(useBundle&&!remove)Bundle(false);
  if(mock){
  Run(root,"apply");if(verdict!="OFFRESTART")throw new IOException("Config test failed "+verdict);
  Run(root,"apply");if(verdict!="NOCLIENT")throw new IOException("Client check failed "+verdict);

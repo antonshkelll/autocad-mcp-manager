@@ -130,10 +130,11 @@ def render(boxes,color,camera,power):
     p=unique('.json')
     try:
         p.write_text(json.dumps([boxes,color,camera,power]))
-        invoke([exe,'-b','--factory-startup','--disable-autoexec','--python-exit-code','1','--python',ROOT/'scene6.py','--',p],180)
+        log=invoke([exe,'-b','--factory-startup','--disable-autoexec','--python-exit-code','1','--python',ROOT/'scene6.py','--',p],180)
         for ext in ('.png','.blend'):
             if not p.with_suffix(ext).stat().st_size:raise ValueError(ext)
-        return dict(image=str(p.with_suffix('.png')),scene=str(p.with_suffix('.blend')))
+        actual=next((json.loads(row[12:]) for row in log.splitlines() if row.startswith(b'CAD6_CAMERA ')),None)
+        return dict(image=str(p.with_suffix('.png')),scene=str(p.with_suffix('.blend')),camera=actual)
     finally:p.unlink(missing_ok=True)
 def register(server):
     def tool(title,edit=False):
@@ -159,7 +160,7 @@ def register(server):
         return await asyncio.to_thread(create,boxes)
     @tool('Рендер Blender',True)
     async def blender_scene(boxes:list[list[float]],color:list[float],camera:list[float],power:float=1200)->dict:
-        """Создать новую сцену и PNG. Тела [x,y,z,длина,ширина,высота] от нижнего угла в метрах, цвет RGB 0–1, камера XYZ, мощность света Вт."""
+        """Создать новую сцену и PNG. Тела [x,y,z,длина,ширина,высота] от нижнего угла в метрах, цвет RGB 0–1, камера XYZ (автоматически отдаляется для полного кадра), мощность света Вт."""
         return await asyncio.to_thread(render,boxes,color,camera,power)
     @tool('Копия сохранённого DWG',True)
     async def backup_dwg()->dict:

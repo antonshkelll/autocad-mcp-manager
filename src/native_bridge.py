@@ -37,7 +37,7 @@ def exchange(doc,op,params):
             try:win32file.WriteFile(pipe,token.encode('ascii'))
             finally:pipe.Close()
         else:doc.SendCommand('ACMCP6RUN '+token+'\r')
-        until=time.monotonic()+8
+        until=time.monotonic()+(35 if op=='mesh' else 8)
         while not out.exists() and time.monotonic()<until:time.sleep(.1)
         if not out.exists():
             raise ToolError('No response from CadMcp6. Check plug-in loading and drawing before retrying. Do not retry automatically.')

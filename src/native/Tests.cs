@@ -20,7 +20,20 @@ public class Tests{
  Entity[] a={new Circle(Point3d.Origin,Vector3d.ZAxis,10),new Circle(new Point3d(0,0,50),Vector3d.ZAxis,20),new Line(Point3d.Origin,new Point3d(0,0,50)),box,box2};
  foreach(var e in a){m.AppendEntity(e);t.AddNewlyCreatedDBObject(e,true);}
  h=a.Select(x=>x.Handle.ToString()).ToArray();t.Commit();}
- var j=new JavaScriptSerializer();
+ var j=new JavaScriptSerializer{MaxJsonLength=24000000};
+ using(var t=db.TransactionManager.StartTransaction()){
+  var m=(BlockTableRecord)t.GetObject(db.CurrentSpaceId,OpenMode.ForWrite);
+  var cylinder=new Solid3d();cylinder.CreateFrustum(3000,1000,1000,1000);
+  m.AppendEntity(cylinder);t.AddNewlyCreatedDBObject(cylinder,true);
+  var slope=new Solid3d();slope.CreateWedge(4000,3000,2000);
+  m.AppendEntity(slope);t.AddNewlyCreatedDBObject(slope,true);
+  h=h.Concat(new[]{cylinder.Handle.ToString(),slope.Handle.ToString()}).ToArray();
+  t.Commit();
+ }
+ try{
+ var result=Native.Apply(db,new Request{op="mesh",profiles=new[]{h[3],h[5],h[6]}});
+ File.WriteAllText(log+".mesh",j.Serialize(result));
+ }catch(System.Exception ex){File.AppendAllText(log,"mesh "+ex+"\n");}
  string paper=null;
  using(var tx=db.TransactionManager.StartTransaction()){
  foreach(DBDictionaryEntry ent in (DBDictionary)tx.GetObject(db.LayoutDictionaryId,OpenMode.ForRead))

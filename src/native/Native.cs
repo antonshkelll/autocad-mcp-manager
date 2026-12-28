@@ -46,11 +46,41 @@ public partial class Native {
  }}}
  if(q.op!="edges"&&!match)throw new ArgumentException("Refresh solid_edges; edge or adjacent face missing");
  return new{ok=true,edges=rows};}
+ static object ProjectMesh(Database db,Transaction tx,Request q){
+ if(q.profiles==null||q.profiles.Length==0||q.profiles.Length>128||q.profiles.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=q.profiles.Length)
+    throw new ArgumentException("Expected 1-128 distinct solid handles");
+ if(!String.IsNullOrEmpty(q.title)&&!String.Equals(Path.GetFileName(db.Filename),q.title,StringComparison.OrdinalIgnoreCase))throw new ArgumentException("Active DWG changed");
+ var objects=new List<object>();int count=0;
+ foreach(string h in q.profiles){
+    var solid=Read(db,tx,h) as Solid3d;
+    if(solid==null)throw new ArgumentException("Not a solid: "+h);
+    var bounds=solid.GeometricExtents;
+    var opt=new MeshFaceterData();
+    opt.FaceterMeshType=2;
+    opt.FaceterDevSurface=bounds.MinPoint.DistanceTo(bounds.MaxPoint)*0.0001;
+    opt.FaceterDevNormal=Math.PI/36;
+    var mesh=SubDMesh.GetObjectMesh(solid,opt);
+    var vertices=mesh.VertexArray;var faces=mesh.FaceArray;
+    var triangles=new List<double[][]>();
+    for(int i=0;i<faces.Count;){
+      int n=faces[i++];
+      if(n<3||n>4||i+n>faces.Count)throw new ArgumentException("Invalid mesh face");
+      for(int j=1;j<n-1;j++){
+        if(++count>60000)throw new ArgumentException("Select fewer solids (60000 triangles max)");
+        triangles.Add(new[]{Pt(vertices[faces[i]]),Pt(vertices[faces[i+j]]),Pt(vertices[faces[i+j+1]])});
+      }
+      i+=n;
+    }
+    objects.Add(new{handle=h,volume=solid.MassProperties.Volume,triangles=triangles});
+ }
+ return new{ok=true,unit=(int)db.Insunits,objects=objects};
+ }
  public static object Apply(Database db,Request q){
  if(new[]{"viewport","slice","level","section"}.Contains(q.op))return Extra(db,q);
  if(q.op=="sheet"||q.op=="parts"||q.op=="profile"||q.op=="loft_auto"||q.op=="verify"||q.op=="collision")return Batch(db,q);
  if(!db.TileMode)throw new ArgumentException("Activate Model tab");
  using(var tx=db.TransactionManager.StartTransaction()){
+ if(q.op=="mesh")return ProjectMesh(db,tx,q);
  var dst=(BlockTableRecord)tx.GetObject(db.CurrentSpaceId,OpenMode.ForRead);
  Solid3d s;
  if(q.op=="loft"||q.op=="sweep"){
@@ -90,7 +120,7 @@ public partial class Native {
  ProcessJob(d,id);}
  static void ProcessJob(Document d,Guid id){
  string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AutoCAD MCP Manager 6","jobs",id.ToString("N"));
- var json=new JavaScriptSerializer();object result;
+ var json=new JavaScriptSerializer{MaxJsonLength=24000000};object result;
  try{
  if(!File.Exists(path+".json"))return;
  File.Move(path+".json",path+".active");
