@@ -32,20 +32,20 @@ def install():
    if (folder/sub).exists():shutil.copytree(folder/sub,dest,dirs_exist_ok=True)
 from contextlib import asynccontextmanager
 home=root.parent
-work=Path.home()/'autocad-mcp-workspace'
-key='autocad-engineering'
+work=Path.home()/'autocad-mcp-workspace-v6'
+key='autocad-engineering-v6'
 SOLIDS="solid_box solid_cylinder solid_extrude solid_revolve solid_boolean solid_primitive helix_3d".split()
 DRAFT='dimension_linear dimension_aligned dimension_radius dimension_diameter dimension_angular entity_create_hatch leader_create_mleader entity_create_mtext entity_create_table block_create_from_entities block_insert'.split()
-HIGH='profile_3d loft_from_profiles collision_check spiral_staircase_3d window_3d door_3d model_validation model_screenshot spds_sheet engineering_help'.split()
+HIGH='viewport_3d section_copy drafting_mark profile_3d loft_from_profiles collision_check spiral_staircase_3d window_3d door_3d model_validation model_screenshot spds_sheet engineering_help'.split()
 NATIVE=HIGH+'solid_loft solid_sweep solid_edges solid_fillet solid_chamfer'.split()
 ARCH="arch_wall arch_opening arch_stair arch_grid arch_room arch_plan_from_spec arch_schedule arch_rooms_detect arch_dimension_chains".split()
 def env_for(folder,backend,edit):
  if ',' in str(folder):raise ValueError('Путь содержит запятую. Выберите профиль без запятой.')
  live=edit and backend=='com'
- pins=['spds_autocad','drawing_info','entity_list','cad_batch','layer_list','system_capabilities']+(ARCH if edit else [])+(SOLIDS+NATIVE+DRAFT if live else [])
+ pins=['cad_skill_route','cad_skill_read','app_status','ifc_read','revit_read']+(['cad_skill_dxf','blender_scene','ifc_create','backup_dwg'] if edit else [])+['spds_autocad','drawing_info','entity_list','cad_batch','layer_list','system_capabilities']+(ARCH if edit else [])+(SOLIDS+NATIVE+DRAFT if live else [])
  return dict(ENABLE_3D=str(live).lower(),DISCOVERY_PINNED=','.join(pins),AUTOCAD_MCP_BACKEND=backend,ALLOWED_PATHS=str(folder),READ_ONLY=str(not edit).lower(),CAD_LAUNCH='never',CAD_SEAT='guard',LISP_POLICY='off',TOOL_DENYLIST='system_run_command,system_run_lisp',TOOL_PACKS='all',DISCOVERY_MODE='search',MCP_CLIENT='desktop',FASTMCP_SHOW_SERVER_BANNER='false')
 def entry(edit,backend):
- return dict(command=str(root/'python.exe'),args=['-X','utf8',str(root/'native_bridge.py')],env=env_for(work,backend,edit))
+ return dict(command=str(root/'python.exe'),args=['-X','utf8',str(root/'skills_host.py')],env=env_for(work,backend,edit))
 rows=[]
 def record(state,msg):
  rows.append(state+'   '+msg)
@@ -65,7 +65,7 @@ async def connect(folder,backend='ezdxf',alt=False,readonly=False):
     names={t.name for t in (await s.list_tools()).tools}
     if not ({'status','dxf_info'} if alt else {'drawing_info','search_tools'})<=names:raise ValueError('Отсутствуют обязательные инструменты')
     if not alt:
-     if 'spds_autocad' not in names:raise ValueError('SPDS missing')
+     if not {'spds_autocad','cad_skill_route','ifc_read','revit_read','app_status'}<=names:raise ValueError('SPDS missing')
      guide=await s.call_tool('spds_autocad',{})
      if guide.isError or '21.501-2018' not in guide.content[0].text:raise ValueError('SPDS check failed')
      record('OK','СПДС / доступна инструкция spds-autocad')
@@ -135,8 +135,8 @@ def previous_install(old):
    prior['env']['DISCOVERY_PINNED']=','.join(n for n in prior['env']['DISCOVERY_PINNED'].split(',') if n not in DRAFT)
    if old==prior:return True
    for field in ('command',):
-    prior[field]=prior[field].replace('AutoCAD MCP Manager 5','AutoCAD MCP Manager 4')
-   prior['args'][-1]=prior['args'][-1].replace('AutoCAD MCP Manager 5','AutoCAD MCP Manager 4')
+    prior[field]=prior[field].replace('AutoCAD MCP Manager 6','AutoCAD MCP Manager 4')
+   prior['args'][-1]=prior['args'][-1].replace('AutoCAD MCP Manager 6','AutoCAD MCP Manager 4')
    prior['env']['DISCOVERY_PINNED']=','.join(n for n in prior['env']['DISCOVERY_PINNED'].split(',') if n not in HIGH+DRAFT)
    if old==prior:return True
  if any(old in (legacy(x,b),before_native(x,b)) for x in (False,True) for b in ('ezdxf','com')):return True
@@ -185,7 +185,7 @@ def parse(raw):
  return d
 def finish(code,text):
  record(code,text)
- report='AutoCAD MCP Manager Version 5    '+time.strftime('%d.%m.%Y %H:%M')+'\n\n'+'\n'.join(rows)+'\n\nТест DXF выполняется отдельно. Запись в DWG и запрос из чата не проверяются.'
+ report='AutoCAD MCP Manager Version 6    '+time.strftime('%d.%m.%Y %H:%M')+'\n\n'+'\n'.join(rows)+'\n\nТест DXF выполняется отдельно. Запись в DWG и запрос из чата не проверяются.'
  (home/'report.txt').write_text(report,encoding='utf-8-sig')
  say('RESULT '+code)
 def run():
@@ -195,10 +195,17 @@ def run():
  backend='com' if sys.argv[3]=='com' else 'ezdxf'
  edit=False
  if action=='remove':
+  if cfg.name!='mock.json':
+   import integrations
+   integrations.remove_revit()
   change('remove')
   return finish('REMOVED','Подключение удалено')
  if action not in ('apply','write','read','demo','absent'):raise ValueError('action')
  with tempfile.TemporaryDirectory() as f:
+  import integrations
+  for name,status in integrations.probe(2 if action!='demo' and cfg.name!='mock.json' else False).items():
+   say('LINK|'+name+'|'+status)
+   record('•',name+' / '+status)
   say('STEP DXF')
   try:asyncio.run(asyncio.wait_for(bench(f),180))
   except Exception as e:
@@ -217,7 +224,7 @@ def run():
     (root/'handshake.json').unlink(missing_ok=True)
     (root/'options.json').write_text(json.dumps([edit,backend]))
     if not configured():raise ValueError('retry')
-    record('OK','Настройки обновлены. '+('AutoCAD' if backend=='com' else 'Только DXF'))
+    record('OK','Настройки обновлены. '+('AutoCAD' if backend=='com' else 'DXF без AutoCAD'))
     return finish('RESTART' if backend=='com' else 'OFFRESTART','Полностью закройте Claude через значок в трее и запустите снова')
   except Exception as e:
    say(type(e).__name__)

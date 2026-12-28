@@ -47,6 +47,7 @@ public partial class Native {
  if(q.op!="edges"&&!match)throw new ArgumentException("Refresh solid_edges; edge or adjacent face missing");
  return new{ok=true,edges=rows};}
  public static object Apply(Database db,Request q){
+ if(new[]{"viewport","slice","level","section"}.Contains(q.op))return Extra(db,q);
  if(q.op=="sheet"||q.op=="parts"||q.op=="profile"||q.op=="loft_auto"||q.op=="verify"||q.op=="collision")return Batch(db,q);
  if(!db.TileMode)throw new ArgumentException("Activate Model tab");
  using(var tx=db.TransactionManager.StartTransaction()){
@@ -81,12 +82,14 @@ public partial class Native {
  var result=new{ok=true,handle=s.Handle.ToString(),volume=volume};
  tx.Commit();return result;
  }}
- [CommandMethod("ACMCP5RUN",CommandFlags.Modal)]
+ [CommandMethod("ACMCP6RUN",CommandFlags.Modal)]
  public static void Execute(){
  var d=Application.DocumentManager.MdiActiveDocument;
  var token=d.Editor.GetString(" Job ID: ");
  Guid id;if(token.Status!=PromptStatus.OK||!Guid.TryParseExact(token.StringResult,"N",out id))return;
- string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AutoCAD MCP Manager 5","jobs",id.ToString("N"));
+ ProcessJob(d,id);}
+ static void ProcessJob(Document d,Guid id){
+ string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AutoCAD MCP Manager 6","jobs",id.ToString("N"));
  var json=new JavaScriptSerializer();object result;
  try{
  if(!File.Exists(path+".json"))return;

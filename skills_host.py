@@ -1,0 +1,101 @@
+import os,sys,json,zipfile,re,tempfile,subprocess,uuid,hashlib,asyncio
+from pathlib import Path
+ROOT=Path(__file__).resolve().parent
+PACK=ROOT/'cad_skills.zip'
+RULES={
+'plan':('planta-arquitectonica','План этажа по помещениям, проёмам и мебели. Уточни размеры, толщину стен и единицы.','план этажа|план дом|план квартир|планиров|помещен|комнат|поэтаж|архитектурн.*план'),
+'parcel':('cuadro-de-construccion','Границы участка по упорядоченным вершинам и таблица координат. Уточни систему координат.','межев|границ.*участ|земельн|координат.*участ|кадастр|ведомост.*координат|участ.*координат'),
+'terrain':('perfil-de-terreno','Продольный профиль, отметки рельефа и проектная линия. Нужны пикеты и высоты.','рельеф|пикет|продольн.*профил|профил.*(земл|дорог|трасс|местност|участ)'),
+'flange':('brida-mecanica','Фланец по размерам, окружности расположения и числу отверстий. Уточни стандарт.','флан|болтов.*окружн'),
+'electric':('diagrama-unifilar','Только иллюстрация схемы. Расчёт исходника для Мексики 220/127 В. Не применять для РФ, выбора защиты, кабелей или монтажа. Для рабочего проекта нужен инженер.','однолиней|электр|щиток|щитка|нагруз.*фаз|автомат.*кабел'),
+'aca_block':('aca-mvblock','Многовидовые блоки AutoCAD Architecture. Для обычного AutoCAD предложи block_create_from_entities и block_insert с согласия пользователя.','многовид|мультивид|mvblock|разн.*вид.*блок'),
+'aca':('aca-modeling','Моделирование в AutoCAD Architecture. Нативные ACA-команды требуют совместимого Nodal и Architecture. На обычном 2021 согласуй замену на тела.','autoс?cad architecture|\\baca\\b|витраж|мебел|шкаф|перил|фасад|разрез здания'),
+'quality':('premium','Проверь единицы, размеры и версию DWG, перечитай геометрию, зафиксируй непроверенные требования перед выдачей.','проверк|проверь|аудит|сдач|выдач|контрол|провери|приемк|качест'),
+'spds':('spds','Вызови spds_autocad. Для рамки используй spds_sheet. Уточни реквизиты.','гост|спдс|штамп|рамк|оформлен'),
+'drafting':('drafting','Размеры создавай через dimension_linear или dimension_aligned, штриховку через entity_create_hatch. Проверь типы.','штрихов|заштрих|размерн|простав.*размер'),
+'solid':('solid','Вызови engineering_help. Проверь габариты, пересечения и результат предпросмотра.','лофт|loft|sweep|лестниц|3d|3д|объемн|винтов|окно|дверь')}
+RULES.update({
+'blender':('', 'blender_scene создаёт сцену из параллелепипедов в метрах. Уточни материал, свет, положение камеры.','рендер|визуализац|материал|освещен|камер|blender|блендер'),
+'ifc':('', 'ifc_read читает свойства и объёмы из файла, ifc_create создаёт отдельную модель IFC4.','ifc|ифс|объем|open bim'),
+'revit':('', 'revit_read читает семейства, элементы и ведомости открытого проекта.','revit|ревит|семейств|ведомост'),
+'sheet':('', 'spds_autocad, spds_sheet и viewport_3d. Сверь шаблон и реквизиты. Снимок через model_screenshot.','штамп|лист|рамк|гост|спдс|видов.*экран|изометри'),
+'cad3d':('', 'engineering_help, loft_from_profiles, solid_sweep, solid_fillet, solid_chamfer, collision_check. Для разреза section_copy, для отметок drafting_mark. Уточни сечения и траекторию.','лофт|сечени|разрез|траектори|скругле|фаск|3d|3д')})
+GEN=set(list(RULES)[:5])
+def prefix(skill):
+    folder=RULES[skill][0]
+    if skill in GEN:return 'santmun/skills/'+folder+'/'
+    if skill in ('aca','aca_block'):return 'ed-fos/skills/'+folder+'/'
+    if skill=='quality':return 'U-C4N/plugin/skills/premium/'
+    return None
+
+def route(request):
+    q=request[:2000].lower().replace('ё','е')
+    ids=[k for k,(_,_,pat) in RULES.items() if re.search(pat,q)]
+    return dict(matches=[dict(id=k,guide=RULES[k][1]) for k in ids],next='Уточни задачу, не угадывай' if not ids else 'Прочитай cad_skill_read по нужным id. Уточни недостающие данные и формат DWG или DXF.')
+
+def read(skill,file='SKILL.md'):
+    if skill not in RULES:raise ValueError('Неизвестный навык')
+    result=dict(id=skill,guide=RULES[skill][1],dxf=skill in GEN)
+    p=prefix(skill)
+    if not p:return result
+    with zipfile.ZipFile(PACK) as z:
+        files=[n[len(p):] for n in z.namelist() if n.startswith(p) and n.endswith(('.md','.json','.cs','.ps1','.py'))]
+        if file not in files:raise ValueError('Нет такого файла навыка')
+        result.update(files=files,source=z.read(p+file).decode('utf-8-sig'))
+        if skill in GEN:result['example']=json.loads(z.read(p+next(n for n in files if n.endswith('.json'))))
+    return result
+
+def render(skill,data,folder):
+    import ezdxf
+    if skill not in GEN:raise ValueError('Нет генератора DXF')
+    raw=json.dumps(data,ensure_ascii=False,allow_nan=False)
+    if not data or len(raw)>50000 or '%<' in raw or '://' in raw:raise ValueError('Проверь данные')
+    if skill=='electric' and len(data.get('circuitos',[]))>12:raise ValueError('До 12 цепей')
+    if skill=='flange' and not 1<=int(data['n_barrenos'])<=256:raise ValueError('Проверь число отверстий')
+    with tempfile.TemporaryDirectory() as tmp:
+        base=Path(tmp)
+        with zipfile.ZipFile(PACK) as z:
+            code=z.read(prefix(skill)+'scripts/generar.py')
+        (base/'job.py').write_bytes(b'import sys,os\nsys.path.insert(0,os.path.join(os.path.dirname(sys.executable),\'ifc\'))\n'+code)
+        (base/'data.json').write_text(raw,'utf8')
+        proc=subprocess.run([sys.executable,'-X','utf8','job.py','data.json','drawing.dxf'],cwd=tmp,capture_output=True,timeout=90,stdin=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
+        if proc.returncode:raise ValueError('Проверь поля по примеру. '+proc.stderr.decode('utf8','replace').splitlines()[-1][:160])
+        f=base/'drawing.dxf'
+        doc=ezdxf.readfile(f)
+        count=len(doc.modelspace())
+        if not count or doc.audit().has_errors:raise ValueError('Ошибка проверки DXF')
+        folder.mkdir(exist_ok=True,parents=True)
+        dst=folder/(skill+'-'+uuid.uuid4().hex[:12]+'.dxf')
+        with dst.open('xb') as out:out.write(f.read_bytes())
+        return dict(path=str(dst),entities=count,status='Отдельный DXF. Проверь подписи, исходные единицы и местные нормы.',warning=RULES[skill][1])
+
+def start():
+    sys.path.insert(0,str(ROOT/'pro'))
+    import server
+    from discovery.aliases import TOOL_ALIASES,ToolAliases
+    msg='Отвечай по-русски. Перед профильным заданием вызови cad_skill_route с фразой пользователя, затем cad_skill_read только для подходящих навыков. Оригиналы на английском и испанском трактуй по-русски. Сверяй доступность инструментов, не выполняй сторонние скрипты. DXF создавай только по запросу, отдельно от DWG. Не выдумывай размеры и реквизиты.'
+    orig=server._server_instructions
+    server._server_instructions=lambda *a,**kw:msg+'\n'+orig(*a,**kw)
+    server.mcp.instructions=msg+'\n'+(server.mcp.instructions or '')
+    for name in ('cad_skill_route','cad_skill_read','cad_skill_dxf'):
+        TOOL_ALIASES[name]=ToolAliases(synonyms=tuple('навыки план фланец участок рельеф электрика схема профиль'.split()))
+    @server.cad_tool(summary='Подбор навыка по русскому запросу',cost='read')
+    @server.mcp.tool(tags={'query'},annotations={'readOnlyHint':True})
+    async def cad_skill_route(request:str)->dict:
+        """Подбери навыки по запросу на русском. Передай текст пользователя. При нескольких совпадениях выбери подходящие этапы."""
+        return route(request)
+    @server.cad_tool(summary='Инструкция и пример данных',cost='read')
+    @server.mcp.tool(tags={'query'},annotations={'readOnlyHint':True})
+    async def cad_skill_read(skill:str,file:str='SKILL.md')->dict:
+        """Получить один навык по id из cad_skill_route. Переведи пояснения клиенту. Не подставляй демонстрационные значения без согласия."""
+        return read(skill,file)
+    if not server.config.settings.read_only:
+        @server.cad_tool(summary='Создать отдельный DXF по заданным параметрам',cost='mutate')
+        @server.mcp.tool(tags={'create'})
+        async def cad_skill_dxf(skill:str,data:dict)->dict:
+            """План plan, участок parcel, профиль terrain, фланец flange, демонстрация electric. Взять ключи из example. Создаёт отдельный файл вне DWG. Электрика только для учебного примера Мексики."""
+            return await asyncio.to_thread(render,skill,data,Path(os.environ['ALLOWED_PATHS']))
+    import integrations
+    integrations.register(server)
+    import native_bridge
+if __name__=='__main__':start()

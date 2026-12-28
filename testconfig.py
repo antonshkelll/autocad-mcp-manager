@@ -16,13 +16,13 @@ with tempfile.TemporaryDirectory() as td:
   change=scope['change']
   change('read')
   data=cfg.read_bytes()
-  assert json.loads(data)['mcpServers']['autocad-engineering']['env']['READ_ONLY']=='true'
+  assert json.loads(data)['mcpServers']['autocad-engineering-v6']['env']['READ_ONLY']=='true'
   change('read')
   assert cfg.read_bytes()==data and len(list(temp.glob('*.bak')))==1
   change('remove')
   assert json.loads(cfg.read_bytes())==original
   print('PASS: existing settings, default read only, repeat, rollback')
-  for source in [b'{"bad"',b'{"mcpServers":{},"mcpServers":{}}',b'{"mcpServers":{"autocad-engineering":{"command":"other"}}}',b'{"mcpServers":[]}']:
+  for source in [b'{"bad"',b'{"mcpServers":{},"mcpServers":{}}',b'{"mcpServers":{"autocad-engineering-v6":{"command":"other"}}}',b'{"mcpServers":[]}']:
    cfg.write_bytes(source)
    try:change('read')
    except ValueError:pass

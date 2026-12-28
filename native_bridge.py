@@ -15,9 +15,9 @@ def handle(value):
 def exchange(doc,op,params):
     if not str(doc.Application.Version).startswith('24.0'):
         raise ToolError('Native tools target full AutoCAD 2021 only.')
-    if doc.GetVariable('CMDACTIVE') or (op!='sheet' and not doc.GetVariable('TILEMODE')) or not doc.FullName:
+    if doc.GetVariable('CMDACTIVE') or (op not in ('sheet','screen','viewport','level','section') and not doc.GetVariable('TILEMODE')) or not doc.FullName:
         raise ToolError('Open a saved DWG, select Model and finish active commands.')
-    jobs=Path(os.environ['LOCALAPPDATA'])/'AutoCAD MCP Manager 5'/'jobs'
+    jobs=Path(os.environ['LOCALAPPDATA'])/'AutoCAD MCP Manager 6'/'jobs'
     jobs.mkdir(parents=True,exist_ok=True)
     if jobs.is_symlink() or jobs.is_junction():raise ToolError('Invalid job directory')
     token=uuid.uuid4().hex
@@ -27,11 +27,20 @@ def exchange(doc,op,params):
     with req.open('x',encoding='utf8') as f:
         json.dump(dict(op=op,doc=doc.FullName,expires=int(time.time())+20,**params),f,allow_nan=False)
     try:
-        doc.SendCommand('ACMCP5RUN '+token+'\r')
+        import win32process,win32file
+        pid=win32process.GetWindowThreadProcessId(int(doc.Application.HWND))[1]
+        try:
+            pipe=win32file.CreateFile(r'\\.\pipe\CadMcp6-'+str(pid),0x40000000,0,None,3,0,None)
+        except OSError:
+            pipe=None
+        if pipe is not None:
+            try:win32file.WriteFile(pipe,token.encode('ascii'))
+            finally:pipe.Close()
+        else:doc.SendCommand('ACMCP6RUN '+token+'\r')
         until=time.monotonic()+8
         while not out.exists() and time.monotonic()<until:time.sleep(.1)
         if not out.exists():
-            raise ToolError('No response from CadMcp5. Check plug-in loading and drawing before retrying. Do not retry automatically.')
+            raise ToolError('No response from CadMcp6. Check plug-in loading and drawing before retrying. Do not retry automatically.')
         data=json.loads(out.read_text('utf-8-sig'))
         if not data.get('ok'):raise ToolError(str(data.get('error','AutoCAD error')))
         return data
@@ -308,9 +317,30 @@ def register():
         if any(len(s)>80 or '%<' in s or s.startswith('=') for s in [title]+[s for row in cells for s in row]):raise ToolError('Только короткий текст без полей и формул')
         return await run(ctx,'sheet',layout=layout,title=title,format=format,cells=cells,apply=apply)
 
-    operations=[profile_3d,loft_from_profiles,collision_check,spiral_staircase_3d,window_3d,door_3d,model_validation,model_screenshot,spds_sheet]
+    @cad_tool(summary='Настроить вид на листе',cost='mutate')
+    @mcp.tool(tags={'layout'})
+    async def viewport_3d(viewport:str,target:list[float],direction:list[float],height:float,style:str='',apply:bool=False,ctx:Context=None):
+        """На активном листе задай handle экрана, центр XYZ, направление от центра к камере (ЮЗ [-1,-1,1]), высоту вида в единицах модели. Стиль по имени словаря. Изменит масштаб. Сначала apply=false."""
+        if len(target)!=3 or len(direction)!=3 or not any(direction):raise ToolError('XYZ')
+        return await run(ctx,'viewport',source=handle(viewport),expected=target+direction,a=distance(height),format=style,apply=apply)
+
+    @cad_tool(summary='Разрез на копии тела',cost='mutate')
+    @mcp.tool(tags={'solid'})
+    async def section_copy(solid:str,point:list[float],normal:list[float],offset:list[float],apply:bool=False,ctx:Context=None):
+        """Рассечь копию тела плоскостью через XYZ, оставить положительную сторону нормали и сместить на вектор offset. Сначала apply=false."""
+        if any(len(v)!=3 for v in (point,normal,offset)) or not any(normal) or not any(offset):raise ToolError('XYZ')
+        return await run(ctx,'slice',source=handle(solid),expected=point+normal+offset,apply=apply)
+
+    @cad_tool(summary='Отметка высоты и обозначение разреза',cost='mutate')
+    @mcp.tool(tags={'layout'})
+    async def drafting_mark(kind:str,xyz:list[float],label:str,height:float,span:float=100,apply:bool=False,ctx:Context=None):
+        """Эскиз из линий и текста. level — отметка высоты, section — два знака разреза по X на расстоянии span. Укажи текст, XYZ и высоту текста. Сначала apply=false."""
+        if kind not in ('level','section') or len(xyz)!=3 or not 0<len(label)<=24:raise ToolError('Параметры знака')
+        return await run(ctx,kind,expected=xyz,title=label,a=distance(height),b=distance(span),apply=apply)
+
+    operations=[viewport_3d,section_copy,drafting_mark,profile_3d,loft_from_profiles,collision_check,spiral_staircase_3d,window_3d,door_3d,model_validation,model_screenshot,spds_sheet]
     guide={f.__name__:f.__doc__ for f in operations}
-    for name,words in zip(guide,['профиль круг высота сечение','лофт переход сечения','пересечения коллизии столкновения','лестница винтовая ступени','окно стекло рама','дверь коробка полотно','проверка размеры ТЗ','снимок скриншот вид','лист штамп рамка таблица ГОСТ СПДС']):
+    for name,words in zip(guide,['вид экран изометрия','срез разрез','отметка уровень знак','профиль круг высота сечение','лофт переход сечения','пересечения коллизии столкновения','лестница винтовая ступени','окно стекло рама','дверь коробка полотно','проверка размеры ТЗ','снимок скриншот вид','лист штамп рамка таблица ГОСТ СПДС']):
         TOOL_ALIASES[name]=ToolAliases(synonyms=tuple(words.split()))
 
     @cad_tool(summary='Инструкция инженера по работе с моделью',cost='read')

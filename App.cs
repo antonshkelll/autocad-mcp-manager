@@ -11,7 +11,7 @@ using System.Threading;
 using System.Text;
 using System.Security.Cryptography;
 class Manager {
- static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),home=local+@"\AutoCAD MCP Manager 5",root,journal,cfg,verdict;
+ static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),home=local+@"\AutoCAD MCP Manager 6",root,journal,cfg,verdict;
  static bool busy,mock,com;
  static Window w;
  static T Get<T>(string n){return (T)w.FindName(n);}
@@ -22,6 +22,9 @@ class Manager {
  }));}
  static void Log(string s){
  if(string.IsNullOrEmpty(s))return;
+ if(s.StartsWith("LINK|")){var a=s.Split('|');w.Dispatcher.Invoke(new Action(delegate{
+ var label=Get<TextBlock>(a[1]);if(label!=null){label.Text=a[2];label.Foreground=a[2].StartsWith("Готов")?Brushes.Aquamarine:Brushes.LightSteelBlue;}
+ }));}
  if(s.StartsWith("RESULT "))verdict=s.Substring(7);
  if(s=="STEP DXF")Show("Проверяем чертёж","Создаём тестовую деталь и сверяем размеры в отдельном DXF. Ваш DWG не изменяется.","Экспорт DXF и PDF");
  if(s=="STEP CONFIG")Show("Проверяем Claude","Сверяем настройки и ответ локального сервера.","Claude Desktop");
@@ -66,7 +69,7 @@ class Manager {
  }}finally{File.Delete(path);}
  }
  static void InstallSkill(string dir){
- foreach(string name in new[]{"attribution.zip","spds-autocad.zip","spds_bridge.py","native_bridge.py"}){
+ foreach(string name in new[]{"skills_host.py","integrations.py","cad_skills.zip","scene6.py","Revit6.cs","attribution.zip","spds-autocad.zip","spds_bridge.py","native_bridge.py"}){
  string target=Path.Combine(dir,name);Safe(target);
  if(name=="native_bridge.py"&&File.Exists(target)){
  string hash;
@@ -92,17 +95,17 @@ class Manager {
  }
  }
  static void Bundle(bool remove){
- string p=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),@"Autodesk\ApplicationPlugins\CadMcp5.bundle");
- if(mock)p=home+@"\CadMcp5.bundle";
+ string p=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),@"Autodesk\ApplicationPlugins\CadMcp6.bundle");
+ if(mock)p=home+@"\CadMcp6.bundle";
  Safe(p);Safe(p+@"\Contents");
  if(!remove)Directory.CreateDirectory(p+@"\Contents");
- foreach(var n in new[]{"CadMcp5.dll","PackageContents.xml"}){
+ foreach(var n in new[]{"CadMcp6.dll","PackageContents.xml"}){
  string path=p+(n.EndsWith(".dll")?@"\Contents\":@"\")+n;
  Safe(path);
  using(var src=Res(n)){
  if(File.Exists(path)){
  using(var sha=SHA256.Create())using(var current=File.OpenRead(path)){
- if(!Convert.ToBase64String(sha.ComputeHash(src)).Equals(Convert.ToBase64String(sha.ComputeHash(current))))throw new IOException("Конфликт файлов CadMcp5.bundle. Проверьте папку расширения.");
+ if(!Convert.ToBase64String(sha.ComputeHash(src)).Equals(Convert.ToBase64String(sha.ComputeHash(current))))throw new IOException("Конфликт файлов CadMcp6.bundle. Проверьте папку расширения.");
  }
  if(remove)File.Delete(path);
  }else if(!remove){
@@ -130,7 +133,7 @@ class Manager {
  switch(verdict){
  case "EDIT":Show("Чтение DWG проверено","Разрешены 3D и редактирование. Проверьте создание тела на копии чертежа.","Проверка не изменяла DWG");break;
  case "PASS":Show("Подключено для чтения","Claude запросил инструменты. Менеджер прочитал открытый DWG через MCP.","Проверка пройдена");break;
- case "RESTART":case "OFFRESTART":Show("Перезапустите Claude","Выйдите из Claude через трей. Для новых 3D-команд сохраните DWG и перезапустите также AutoCAD 2021.",verdict=="RESTART"?"После перезапуска откройте копию DWG":"Пока настроен только DXF. AutoCAD COM не найден.");break;
+ case "RESTART":case "OFFRESTART":Show("Перезапустите Claude","Выйдите из Claude через трей. Для новых 3D-команд сохраните DWG и перезапустите также AutoCAD 2021.",verdict=="RESTART"?"После перезапуска откройте копию DWG":"DXF доступен. AutoCAD COM не найден.");break;
  case "NOCLIENT":Show("Нет ответа Claude","Полностью закройте Claude через значок в трее и откройте снова. Затем повторите проверку.",detail);break;
  case "NOCAD":Show("Нет ответа AutoCAD","Откройте копию DWG в AutoCAD. Завершите текущую команду и повторите проверку.",detail);break;
  case "CONFIG":Show("Проверьте настройки Claude","Не удалось безопасно настроить подключение. Закройте Claude и повторите проверку.",detail);break;
@@ -146,6 +149,7 @@ class Manager {
  if((repair||remove)&&Process.GetProcessesByName("claude").Length>0){MessageBox.Show("Сначала выйдите из Claude через значок в трее.");return;}
  if((repair||remove||act=="write")&&MessageBox.Show(act=="write"?"Разрешить Claude редактирование, включая 3D в AutoCAD? Сначала используйте копию DWG.":remove?"Удалить среду и подключение? Отчёты и резервные копии останутся.":"Установить компоненты заново и проверить подключение?","AutoCAD MCP Manager",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
  busy=true;verdict="";
+ foreach(var id in new[]{"acad","blender","ifc","revit"}){Get<TextBlock>(id).Text="Ожидает проверки";Get<TextBlock>(id).Foreground=Brushes.LightSteelBlue;}
  Get<Button>("go").IsEnabled=Get<Button>("menu").IsEnabled=false;Get<Button>("go").Content="Проверяем…";Get<ProgressBar>("bar").IsIndeterminate=true;
  ThreadPool.QueueUserWorkItem(delegate{
  try{
