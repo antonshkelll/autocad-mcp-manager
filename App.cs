@@ -10,6 +10,11 @@ using System.Windows.Media;
 using System.Threading;
 using System.Text;
 using System.Security.Cryptography;
+[assembly: AssemblyTitle("AutoCAD MCP Manager")]
+[assembly: AssemblyDescription("AutoCAD MCP Manager · Version 6")]
+[assembly: AssemblyProduct("AutoCAD MCP Manager")]
+[assembly: AssemblyVersion("6.0.0.0")]
+[assembly: AssemblyFileVersion("6.0.0.0")]
 class Manager {
  static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),home=local+@"\AutoCAD MCP Manager 6",root,journal,cfg,verdict;
  static bool busy,mock,com;

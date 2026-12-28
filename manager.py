@@ -230,6 +230,8 @@ def run():
    say(type(e).__name__)
    return finish('CONFIG','Не удалось безопасно обновить настройки Claude. Проверьте конфигурацию.')
   record('OK','Конфигурация Claude  /  '+('Редактирование' if edit else 'Чтение'))
+  deadline=time.monotonic()+15
+  while not attached() and time.monotonic()<deadline:time.sleep(.5)
   if not attached():return finish('NOCLIENT','Claude не запросил инструменты. Перезапустите Claude и повторите проверку.')
   record('OK','Claude запросил каталог у работающего MCP')
   if backend!='com':return finish('OFFLINE','DXF и Claude подключены. AutoCAD COM не обнаружен.')
