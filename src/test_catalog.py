@@ -14,7 +14,8 @@ async def check(edit):
    if edit:assert "entity_create_hatch" in init.instructions
    names={t.name for t in (await s.list_tools()).tools}
    print('CATALOG',edit,sorted(names),flush=True)
-   assert 'spds_autocad' in names
+   assert {'spds_autocad','nano_document','roof_context','cad_context'}<=names
+   assert ({'roof_prepare','roof_results','cad_transfer'} & names)==({'roof_prepare','roof_results','cad_transfer'} if edit else set())
    guide=await s.call_tool('spds_autocad',{})
    assert not guide.isError and '21.501-2018' in guide.content[0].text
    print('SPDS PASS',edit,flush=True)

@@ -33,6 +33,32 @@ async def workflow():
         copy=await call_one('restore_copy',snapshot_id=snap['id'])
         assert (folder/plan['file']).read_bytes()==(folder/copy['file']).read_bytes()
         print('IFC DXF AUDIT RESTORE PASS',flush=True)
+        import csv
+        result=await call_one('cad_skill_route',request='Из нанокада в ЛИРУ передай кровлю и верни прогиб')
+        assert 'roof' in [item['id'] for item in result['matches']]
+        doc=ezdxf.new('R2010',units=6)
+        doc.layers.add('Оси')
+        for x in (0,4):doc.modelspace().add_line((x,0,0),(2,0,1),dxfattribs={'layer':'Оси'})
+        path=folder/'Кровля.dxf'
+        doc.saveas(path)
+        for target in ('lira10','sapr','sapfir'):
+            data=await call_one('roof_prepare',filename=path.name,sections={'Оси':'S1'},unit='m',target=target)
+            assert data['count']==2 and data['members'][0]['xyz_mm'][1]==[2000,0,1000]
+            key=data['id']
+            assert (await call_one('roof_context',transfer=key))['target']==target
+            assert key in (await call_one('roof_context'))['recent']
+            table=folder/data['template']
+            assert (await s.call_tool('roof_results',dict(transfer=key,filename=table.name))).isError
+            lines=table.read_text('utf-8-sig').splitlines()
+            table.write_text(lines[0]+'\n'+''.join(f'{key};M{i};{i};Тест;2,1;0,2\n' for i in [2,1]),encoding='utf8')
+            result=await call_one('roof_results',transfer=key,filename=table.name)
+            out=ezdxf.readfile(folder/result['file'])
+            assert not out.audit().has_errors and len(out.modelspace().query('TEXT'))==2
+            assert len(ezdxf.readfile(folder/data['axes']).modelspace())==2
+            print('FILE ROUNDTRIP PASS',target,flush=True)
+        path.write_bytes(path.read_bytes()+b' ')
+        assert (await s.call_tool('roof_results',dict(transfer=key,filename=table.name))).isError
+        print('STALE REJECT PASS')
         from drawing_ru import triangles
         stl=['solid fixture']
         for face in triangles([[0,0,0,1000,2000,3000]]):

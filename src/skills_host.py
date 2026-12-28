@@ -3,6 +3,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 PACK=ROOT/'cad_skills.zip'
 RULES={
+'roof':('', 'Для переноса сохранённого DWG между программами cad_transfer, затем cad_context по ID. nano_document читает nanoCAD. roof_context ищет передачу, roof_prepare готовит DXF осей и паспорт для ЛИРЫ, roof_results возвращает отдельный DXF по шаблону CSV. Сопоставление, расчёт и проверка инженером обязательны. Не вызывай команды AutoCAD для nanoCAD.', 'перенеси.*dwg|нанокад|нано кад|nanocad|лир[ауые]|lira|сапфир|sapfir|прогиб'),
 'plan':('planta-arquitectonica','План этажа по помещениям, проёмам и мебели. Уточни размеры, толщину стен и единицы.','план этажа|план дом|план квартир|планиров|помещен|комнат|поэтаж|архитектурн.*план'),
 'parcel':('cuadro-de-construccion','Границы участка по упорядоченным вершинам и таблица координат. Уточни систему координат.','межев|границ.*участ|земельн|координат.*участ|кадастр|ведомост.*координат|участ.*координат'),
 'terrain':('perfil-de-terreno','Продольный профиль, отметки рельефа и проектная линия. Нужны пикеты и высоты.','рельеф|пикет|продольн.*профил|профил.*(земл|дорог|трасс|местност|участ)'),
@@ -25,7 +26,7 @@ RULES.update({
 'revit':('', 'revit_read читает семейства, элементы и ведомости открытого проекта.','revit|ревит|семейств|ведомост'),
 'sheet':('', 'spds_autocad, spds_sheet и viewport_3d. Сверь шаблон и реквизиты. Снимок через model_screenshot.','штамп|лист|рамк|гост|спдс|видов.*экран|изометри'),
 'cad3d':('', 'engineering_help, loft_from_profiles, solid_sweep, solid_fillet, solid_chamfer, collision_check. Для разреза section_copy, для отметок drafting_mark. Уточни сечения и траекторию.','лофт|сечени|разрез|траектори|вдоль крив|скругл|фаск|3d|3д')})
-GEN=set(list(RULES)[:5])
+GEN={'plan','parcel','flange','terrain','electric'}
 def prefix(skill):
     folder=RULES[skill][0]
     if skill in GEN:return 'santmun/skills/'+folder+'/'

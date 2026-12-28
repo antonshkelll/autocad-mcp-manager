@@ -2,6 +2,8 @@
 
 [Скачать EXE для Windows x64](https://github.com/antonshkelll/autocad-mcp-manager/blob/download-v6/AutoCAD-MCP-Manager-V6.exe?raw=true) · [Все версии](../README.md) · [Испытания](build6.md)
 
+[Локальные испытания nanoCAD и ЛИРЫ](roof6.md) · В опубликованной сборке этих функций пока нет.
+
 **Главное приложение — AutoCAD.** Для повседневной работы достаточно Claude Desktop и AutoCAD с открытым чертежом. Blender и Revit устанавливать не требуется. IfcOpenShell уже в комплекте. Это тестовая версия. Для первого запуска используйте копию проекта.
 
 ![Окно проверки](../src/assets/preview6.png)

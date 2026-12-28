@@ -2,7 +2,7 @@
 
 Нажмите на файл, выберите **Download raw file** и откройте его в браузере. Для библиотеки vis-network нужен доступ к unpkg.com. Увеличивайте масштаб колёсиком и выбирайте узлы. Карты показывают группы и связи в коде. Они не подтверждают работоспособность команд.
 
-* [Исходники Version 6](manager6.html) — 417 узлов и 973 связи. Найдите register в engineering_ru.py и проследите цепочки до budget, item, workbook, _save_cached, views, native_mesh, stl_mesh и checked_mesh. Обновление выполняется командой graphify update . из src. Проверьте src/graphify-out/graph.html на локальные данные перед копированием в graphs/manager6.html.
+* [Исходники Version 6](manager6.html) — 465 узлов и 1 122 связи. Для обмена найдите cad_transfer, handoff, prepare, read_context и overlay в engineering_ru.py и roof.py. Найдите register в engineering_ru.py и проследите цепочки до budget, item, workbook, _save_cached, views, native_mesh, stl_mesh и checked_mesh. Обновление выполняется командой graphify update . из src. Проверьте src/graphify-out/graph.html на локальные данные перед копированием в graphs/manager6.html.
 * [Пять проектов](repositories.html) — Graphify обработал 1 313 файлов. Граф содержит 27 534 узла и 80 063 связи. HTML свёрнут до 751 сообщества. Часть связей выведена автоматически.
 * [AutoCAD 2021](autocad2021.html) — 5 888 узлов по индексу публичных сигнатур Interop.Common. В карту не входят внутренний код Autodesk или пользовательские DWG.
 

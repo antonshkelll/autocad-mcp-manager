@@ -80,7 +80,13 @@ def probe_one(k,live):
     except Exception:return {'acad':'Нет доступа к DWG','blender':'Ошибка запуска','ifc':'Ошибка библиотеки','revit':'Ошибка модуля'}[k]
 def probe(live=True):
     keys=['acad','blender','ifc','revit']
-    with ThreadPoolExecutor(4) as pool:return dict(zip(keys,pool.map(lambda k:probe_one(k,live),keys)))
+    from roof import status
+    with ThreadPoolExecutor(5) as pool:
+        extra=pool.submit(status,live)
+        result=dict(zip(keys,pool.map(lambda k:probe_one(k,live),keys)))
+        try:result.update(extra.result())
+        except Exception:result.update(nano='Недоступен',lira='Недоступна')
+        return result
 def boxes_checked(boxes):
     if not 1<=len(boxes)<=500:raise ValueError('1–500 тел')
     for b in boxes:
@@ -143,7 +149,7 @@ def register(server):
         return wrap
     @tool('Проверить приложения')
     async def app_status()->dict:
-        """Проверить AutoCAD, фоновый Blender, библиотеку IFC и открытый Revit независимо."""
+        """Проверить AutoCAD, фоновый Blender, библиотеку IFC Revit, nanoCAD и наличие ЛИРЫ. Для ЛИРЫ только обмен файлами."""
         return await asyncio.to_thread(probe)
     @tool('Свойства и объёмы IFC')
     async def ifc_read(filename:str,offset:int=0)->dict:

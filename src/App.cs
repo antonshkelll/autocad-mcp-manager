@@ -76,12 +76,12 @@ class Manager {
  static bool Previous(string name,string hash){
  switch(name){
  case "drawing_ru.py":return hash=="CC1D762E1B9825E54D9945493840DECFCA4CCFF439B6CB6D95F70E6B6C7E47B6";
- case "engineering_ru.py":return hash=="02C01EEE5117E6833A5341C8A6B47501198AB0EC944EBFD58DEEEB8391C28944";
- case "integrations.py":return hash=="0308932C70C835DEC84A973586602B2A12F4FDEF0569F0AF113D0222639789BB";
+ case "engineering_ru.py":return hash=="753F1E05D3E899E6109FAE36F8BC18B212AACF526DC33035DCD08AE3EC5D6246"||hash=="02C01EEE5117E6833A5341C8A6B47501198AB0EC944EBFD58DEEEB8391C28944";
+ case "integrations.py":return hash=="AD1D0C85CF5226C05E285C0ECCA4074A63F86881B378B036FA14B37584FFC6A2"||hash=="0308932C70C835DEC84A973586602B2A12F4FDEF0569F0AF113D0222639789BB";
  case "native_bridge.py":return hash=="15361D41496438A7AC7D5F2AFF4BF4C7BC57A8C528C0EF29F11510A0DF7EA2E8"||hash=="67A86141FC0477F58CCAAD1952B8454265DA05BA5215B529064C3835F883D0A4";
  case "quantities.py":return hash=="F16104EE3ED8313C7F6C4A1AFB456A3B69F2A5C45A4A996804F23F3CD3989545";
  case "scene6.py":return hash=="01472D8AA4205C1EAA17BA9FA20AE0EEA8063A2B3475743936539D461E8CBFDB";
- case "skills_host.py":return hash=="8841E84A74EA79D1CF2FADB68BD261F818E177B06321E0ED099C7955CA206E38"||hash=="96747741055FB97A1E2EAB5EA204AFA19660EBB569E04BE8353884ED7EB96525";
+ case "skills_host.py":return hash=="74AE8D9411459BA15FDCE8A23FF3073F8C99B8FB4DDF9C8A8D279E6C041DF43D"||hash=="8841E84A74EA79D1CF2FADB68BD261F818E177B06321E0ED099C7955CA206E38"||hash=="96747741055FB97A1E2EAB5EA204AFA19660EBB569E04BE8353884ED7EB96525";
  case "CadMcp6.dll":return hash=="1ADA6B6C57D6A40E810347677D5FB9D11C14D1A69952D8A19B6841DFC7120DB6";
  default:return false;
  }}
@@ -137,7 +137,7 @@ class Manager {
  if(remove)foreach(var b in backup)if(b!=null)File.Delete(b);
  }
  static void InstallSkill(string dir){
- Sync(dir,new[]{"quantities.py","engineering_ru.py","office_ru.py","drawing_ru.py","standards_ru.json","skills_host.py","integrations.py","cad_skills.zip","scene6.py","Revit6.cs","attribution.zip","spds-autocad.zip","spds_bridge.py","native_bridge.py"},false,false,false);
+ Sync(dir,new[]{"quantities.py","roof.py","engineering_ru.py","office_ru.py","drawing_ru.py","standards_ru.json","skills_host.py","integrations.py","cad_skills.zip","scene6.py","Revit6.cs","attribution.zip","spds-autocad.zip","spds_bridge.py","native_bridge.py"},false,false,false);
  }
  static void Bundle(bool remove,bool inspect=false){
  string p=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),@"Autodesk\ApplicationPlugins\CadMcp6.bundle");
@@ -179,7 +179,7 @@ class Manager {
  if((repair||remove)&&Process.GetProcessesByName("claude").Length>0){MessageBox.Show("Сначала выйдите из Claude через значок в трее.");return;}
  if((repair||remove||act=="write")&&MessageBox.Show(act=="write"?"Разрешить Claude редактирование, включая 3D в AutoCAD? Сначала используйте копию DWG.":remove?"Удалить среду и подключение? Отчёты и резервные копии останутся.":"Установить компоненты заново и проверить подключение?","AutoCAD MCP Manager",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
  busy=true;verdict="";
- foreach(var id in new[]{"acad","blender","ifc","revit"}){Get<TextBlock>(id).Text="Ожидает проверки";Get<TextBlock>(id).Foreground=Brushes.LightSteelBlue;}
+ foreach(var id in new[]{"acad","blender","ifc","revit","nano","lira"}){Get<TextBlock>(id).Text="Ожидает проверки";Get<TextBlock>(id).Foreground=Brushes.LightSteelBlue;}
  Get<Button>("go").IsEnabled=Get<Button>("menu").IsEnabled=false;Get<Button>("go").Content="Проверяем…";Get<ProgressBar>("bar").IsIndeterminate=true;
  ThreadPool.QueueUserWorkItem(delegate{
  try{
