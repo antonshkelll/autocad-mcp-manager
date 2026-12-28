@@ -9,6 +9,12 @@ with tempfile.TemporaryDirectory() as td:
   scope={'__file__':str(temp/'manager.py')}
   exec(code,scope)
   import json
+  from itertools import product
+  for candidate in ('com','ezdxf'):
+   for flags in product((False,True),repeat=6):
+    status={k:('Готов' if v else 'Не найден') for k,v in zip(('acad','nano','lira','ifc','revit','blender'),flags)}
+    assert scope['available_backend'](candidate,status)==('com' if flags[0] and candidate=='com' else 'ezdxf')
+  print('PASS 128 backend selection cases')
   scope.update(backend="com",edit=False)
   cfg=scope['cfg']
   original={'preferences':{'mode':'русский'},'mcpServers':{'other':{'command':'unchanged'}}}

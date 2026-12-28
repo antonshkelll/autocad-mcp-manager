@@ -197,6 +197,9 @@ def finish(code,text):
  report='AutoCAD MCP Manager Version 6    '+time.strftime('%d.%m.%Y %H:%M')+'\n\n'+'\n'.join(rows)+'\n\nТест DXF выполняется отдельно. Запись в DWG и запрос из чата не проверяются.'
  (home/'report.txt').write_text(report,encoding='utf-8-sig')
  say('RESULT '+code)
+def available_backend(candidate,status):
+ return 'com' if candidate=='com' and status.get('acad','').startswith('Готов') else 'ezdxf'
+
 def run():
  global edit,backend
  import logging
@@ -212,7 +215,9 @@ def run():
  if action not in ('apply','write','read','demo','absent'):raise ValueError('action')
  with tempfile.TemporaryDirectory() as f:
   import integrations
-  for name,status in integrations.probe(2 if action!='demo' and cfg.name!='mock.json' else False).items():
+  links=integrations.probe(2 if action!='demo' and cfg.name!='mock.json' else False)
+  backend=available_backend(backend,links)
+  for name,status in links.items():
    say('LINK|'+name+'|'+status)
    record('•',name+' / '+status)
   say('STEP DXF')
@@ -233,7 +238,7 @@ def run():
     (root/'handshake.json').unlink(missing_ok=True)
     (root/'options.json').write_text(json.dumps([edit,backend]))
     if not configured():raise ValueError('retry')
-    record('OK','Настройки обновлены. '+('AutoCAD' if backend=='com' else 'DXF без AutoCAD'))
+    record('OK','Настройки обновлены. '+('AutoCAD' if backend=='com' else 'DXF и доступные модули'))
     return finish('RESTART' if backend=='com' else 'OFFRESTART','Полностью закройте Claude через значок в трее и запустите снова')
   except Exception as e:
    say(type(e).__name__)
@@ -243,12 +248,12 @@ def run():
   while not attached() and time.monotonic()<deadline:time.sleep(.5)
   if not attached():return finish('NOCLIENT','Claude не запросил инструменты. Перезапустите Claude и повторите проверку.')
   record('OK','Claude запросил каталог у работающего MCP')
-  if backend!='com':return finish('OFFLINE','DXF и Claude подключены. AutoCAD COM не обнаружен.')
+  if backend!='com':return finish('OFFLINE','Claude подключён. Доступны DXF и готовые модули из списка.')
   say('STEP CAD')
   try:asyncio.run(asyncio.wait_for(live(f),80))
   except Exception as e:
    say(type(e).__name__)
-   return finish('NOCAD','Откройте копию DWG в AutoCAD, завершите команды и повторите проверку.')
+   return finish('NOCAD','AutoCAD не ответил при повторном чтении. Остальные подключения проверены отдельно.')
   if not attached():return finish('NOCLIENT','Связь с Claude потеряна')
   finish('EDIT' if edit else 'PASS','Claude запросил инструменты. Менеджер прочитал DWG через MCP.')
 try:

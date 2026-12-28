@@ -163,13 +163,13 @@ class Manager {
  switch(verdict){
  case "EDIT":Show("Чтение DWG проверено","Разрешены 3D и редактирование. Проверьте создание тела на копии чертежа.","Проверка не изменяла DWG");break;
  case "PASS":Show("Подключено для чтения","Claude запросил инструменты. Менеджер прочитал открытый DWG через MCP.","Проверка пройдена");break;
- case "RESTART":case "OFFRESTART":Show("Перезапустите Claude","Выйдите из Claude через трей. Для новых 3D-команд сохраните DWG и перезапустите также AutoCAD 2021.",verdict=="RESTART"?"После перезапуска откройте копию DWG":"DXF доступен. AutoCAD COM не найден.");break;
+ case "RESTART":case "OFFRESTART":Show("Перезапустите Claude","Выйдите из Claude через трей. Откройте Claude заново и повторите проверку.",verdict=="RESTART"?"Оставьте копию DWG в AutoCAD открытой":"Можно работать без AutoCAD.");break;
  case "NOCLIENT":Show("Нет ответа Claude","Полностью закройте Claude через значок в трее и откройте снова. Затем повторите проверку.",detail);break;
- case "NOCAD":Show("Нет ответа AutoCAD","Откройте копию DWG в AutoCAD. Завершите текущую команду и повторите проверку.",detail);break;
+ case "NOCAD":Show("AutoCAD не ответил","Остальные модули доступны по своим статусам. Для AutoCAD проверьте открытый DWG.",detail);break;
  case "CONFIG":Show("Проверьте настройки Claude","Не удалось безопасно настроить подключение. Закройте Claude и повторите проверку.",detail);break;
  case "ABSENT":Show("Откройте Claude Desktop","Войдите в Claude Desktop. Если программы нет, скачайте её через меню •••.","Автономный тест пройден");break;
  case "DEMO":Show("Тест DXF пройден","Два сервера проверили геометрию. Пример PDF доступен в меню •••.","Связь с Claude и AutoCAD не проверялась");break;
- case "OFFLINE":Show("AutoCAD не обнаружен","Claude и DXF работают. Запустите полную версию AutoCAD для Windows и повторите проверку.",detail);break;
+ case "OFFLINE":Show("Claude и DXF подключены","Работайте с доступными модулями из списка. Для ЛИРЫ используется обмен файлами.",detail);break;
  case "REMOVED":Show("Подключение удалено","Чертежи и резервные копии настроек сохранены.","");break;
  default:Show("Ошибка проверки","Откройте журнал или выберите «Восстановить» в меню •••.",detail);break;
  }}
@@ -177,7 +177,7 @@ class Manager {
  if(busy)return;
  bool repair=act=="fix",remove=act=="remove";
  if((repair||remove)&&Process.GetProcessesByName("claude").Length>0){MessageBox.Show("Сначала выйдите из Claude через значок в трее.");return;}
- if((repair||remove||act=="write")&&MessageBox.Show(act=="write"?"Разрешить Claude редактирование, включая 3D в AutoCAD? Сначала используйте копию DWG.":remove?"Удалить среду и подключение? Отчёты и резервные копии останутся.":"Установить компоненты заново и проверить подключение?","AutoCAD MCP Manager",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+ if((repair||remove||act=="write")&&MessageBox.Show(act=="write"?"Разрешить Claude создавать файлы и редактировать чертежи? Используйте копии.":remove?"Удалить среду и подключение? Отчёты и резервные копии останутся.":"Установить компоненты заново и проверить подключение?","AutoCAD MCP Manager",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
  busy=true;verdict="";
  foreach(var id in new[]{"acad","blender","ifc","revit","nano","lira"}){Get<TextBlock>(id).Text="Ожидает проверки";Get<TextBlock>(id).Foreground=Brushes.LightSteelBlue;}
  Get<Button>("go").IsEnabled=Get<Button>("menu").IsEnabled=false;Get<Button>("go").Content="Проверяем…";Get<ProgressBar>("bar").IsIndeterminate=true;

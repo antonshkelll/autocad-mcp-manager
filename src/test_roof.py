@@ -37,6 +37,20 @@ class Exchange(unittest.TestCase):
         self.dst.ActiveDocument=self.src.ActiveDocument
         with self.assertRaises(ValueError):roof.handoff(self.src,self.dst,self.source.name,{})
 
+    def test_invalid_csv(self):
+        with patch.object(roof,'nano',return_value={'lines':[[[0,0,0],[1,1,1]],[[1,1,1],[2,0,0]]]}):
+            data=roof.prepare('',{'A':'S'},'mm','sapr','a.dwg')
+        key=data['id']
+        p=self.root/'test.csv'
+        a=f'{key};M1;1;case;1;0.5'
+        b=f'{key};M2;2;case;2;0.7'
+        for bad in ['',a,b.replace(key,'0'*32),b.replace('case','B'),b.replace(';2;case',';1;case'),b.replace('M2','M3')]:
+            p.write_text(';'.join(roof.HEADER)+'\n'+a+'\n'+bad)
+            with self.assertRaises(ValueError):roof.overlay(key,p.name)
+        self.assertFalse(list(self.root.glob('results_*.dxf')))
+        (self.root/('roof_'+key+'.json')).write_text('{}')
+        with self.assertRaises(ValueError):roof.context(key)
+
     def test_detection(self):
         for k in roof.TARGETS:
             with patch.object(roof,'installed',return_value=[k]),patch.object(roof,'nano',return_value={'via':'COM'}):
