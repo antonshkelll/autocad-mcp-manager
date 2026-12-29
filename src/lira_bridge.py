@@ -3,15 +3,6 @@ import csv, io, json, math, os, shutil, subprocess, sys, uuid
 from pathlib import Path
 import roof
 
-def lira10_paths():
-    result=set()
-    for key in ('ProgramW6432','ProgramFiles','ProgramFiles(x86)'):
-        if not os.getenv(key):continue
-        base=Path(os.environ[key]).resolve()
-        for p in (base/'Lira Soft').glob('Lira10*/bin*/lira.exe'):
-            if p.is_file() and p.resolve().is_relative_to(base):result.add(p.resolve())
-    return sorted(result)
-
 def tables(ctx,unit):
     if ctx['target']!='sapr':raise ValueError('Нужна передача для ЛИРА-САПР')
     factor={0:1000,1:10,2:1}.get(unit)
@@ -34,10 +25,17 @@ def tables(ctx,unit):
 
 def sapr(active=True):
     import win32com.client as com
-    try:return com.GetActiveObject('LiraSapr.Application')
-    except Exception:
-        if active:raise
-        return com.DispatchEx('LiraSapr.Application')
+    for progid in roof.SAPR_PROGIDS:
+        try:return com.GetActiveObject(progid)
+        except Exception:pass
+    if not active:
+        import winreg
+        for progid in roof.SAPR_PROGIDS:
+            try:
+                with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT,progid+r'\CLSID'):pass
+            except OSError:continue
+            return com.DispatchEx(progid)
+    raise ValueError('Откройте ЛИРА-САПР 2024')
 
 def apply_rows(table,rows):
     table.SetContents(rows)
@@ -63,7 +61,7 @@ def build(app,ctx,job):
 
 def model_copy(name,job):
     ext=Path(name).suffix.lower()
-    if ext not in ('.lir','.fep'):raise ValueError('Нужен готовый LIR или FEP')
+    if ext!='.lir':raise ValueError('Нужен готовый LIR для ЛИРА-САПР 2024')
     path=roof.checked(name,ext)
     if not path.stat().st_size or name.lower().startswith(('draft_','calc_')):
         raise ValueError('Сохраните проверенную инженером модель под новым именем')
@@ -72,18 +70,12 @@ def model_copy(name,job):
     if roof.file_hash(dest)!=roof.file_hash(path):raise ValueError('Исходник изменился')
     return dest
 
-def calculate(name,job):
+def calculate(name,job,expected=''):
     ext=Path(name).suffix.lower()
-    if ext=='.fep':
-        paths=lira10_paths()
-        if len(paths)!=1:raise ValueError('Нужна одна ЛИРА 10 в стандартном каталоге Lira Soft')
-        dest=model_copy(name,job)
-        p=subprocess.Popen([str(paths[0]),str(dest),'CALCULATION'],cwd=str(paths[0].parent),
-                           stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-        return dict(file=dest.name,pid=p.pid,state='Запущен процесс ЛИРЫ 10. Проверьте протокол в программе. Завершение не подтверждено.')
-    if ext!='.lir':raise ValueError('Нужен LIR или FEP')
+    if ext!='.lir':raise ValueError('Нужен LIR для ЛИРА-САПР 2024')
     app=sapr()
     dest=model_copy(name,job)
+    if expected and roof.file_hash(dest)!=expected:raise ValueError('Файл изменился после предпросмотра')
     if not app.StartAnalysis(str(dest)):raise ValueError('ЛИРА-САПР отклонила запуск')
     return dict(file=dest.name,state='ЛИРА-САПР приняла запуск. Проверьте протокол. Завершение не подтверждено.')
 
@@ -91,7 +83,7 @@ def native(action,transfer='',filename='',approved=False):
     if action not in ('status','build','calculate','read'):raise ValueError('Неизвестный режим')
     if action in ('build','calculate') and not approved:raise ValueError('Требуется явное подтверждение пользователя')
     if action=='build':tables(roof.read_context(transfer),0)
-    if action=='calculate' and Path(filename).suffix.lower() not in ('.fep','.lir'):raise ValueError('Нужен LIR или FEP')
+    if action=='calculate' and Path(filename).suffix.lower() !='.lir':raise ValueError('Нужен LIR для ЛИРА-САПР 2024')
     args=json.dumps([action,transfer,filename])
     try:
         proc=subprocess.run([sys.executable,'-X','utf8',str(Path(__file__).resolve())],input=args.encode(),
@@ -105,7 +97,7 @@ def worker(action,transfer,name):
     if action=='read':
         return direct_results(name,**transfer)
     if action=='status':
-        info=dict(lira10=[str(p.parent.parent.name) for p in lira10_paths()],sapr='Нет связи',detected=roof.installed())
+        info=dict(year=2024,sapr='Нет связи',detected=roof.installed())
         try:
             app=sapr()
             info.update(sapr='COM',documents=int(app.DocumentCount))
@@ -120,7 +112,7 @@ def worker(action,transfer,name):
         data=build(app,ctx,job)
         data.update(transfer=transfer)
     elif action=='calculate':
-        data=calculate(name,job)
+        data=calculate(name,job,transfer)
         data.update(source=name,hash=roof.file_hash(roof.root()/data['file']))
     else:raise ValueError('Недоступно')
     report='lira_'+job+'.json'
@@ -143,8 +135,8 @@ def direct_results(filename,kind,ids,case):
     from lira_sapr_mcp.adapters.discovery import find_installs
     from lira_sapr_mcp.adapters.typelibs import registered_typelibs,results_library,RESULTS_ACCESS,coclass_id
     from lira_sapr_mcp.adapters.results import ResultsReader
-    versions=find_installs()
-    if len(versions)!=1:raise ValueError('Для результатов нужна одна зарегистрированная редакция ЛИРА-САПР')
+    versions=[v for v in find_installs() if v.year==2024]
+    if len(versions)!=1:raise ValueError('Для результатов нужна зарегистрированная ЛИРА-САПР 2024')
     lib=results_library(versions[0],registered_typelibs())
     cls=coclass_id(lib.path,RESULTS_ACCESS) if lib else None
     if not cls:raise ValueError('Не найдена соответствующая библиотека LiraResAPI')

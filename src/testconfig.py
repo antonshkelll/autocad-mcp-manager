@@ -15,6 +15,14 @@ with tempfile.TemporaryDirectory() as td:
     status={k:('Готов' if v else 'Не найден') for k,v in zip(('acad','nano','lira','ifc','revit','blender'),flags)}
     assert scope['available_backend'](candidate,status)==('com' if flags[0] and candidate=='com' else 'ezdxf')
   print('PASS 128 backend selection cases')
+  for back in ('com','ezdxf'):
+   for mode in (False,True):
+    prev=scope['entry'](mode,back)
+    prev['env']['DISCOVERY_PINNED']=','.join(n for n in prev['env']['DISCOVERY_PINNED'].split(',') if n not in ('lira_preview','nano_inspect','nano_axes_check','nano_preview','nano_draw'))
+    assert scope['previous_install'](prev)
+    prev['env']['EXTRA']='1'
+    assert not scope['previous_install'](prev)
+  print('PASS previous V6 permissions')
   scope.update(backend="com",edit=False)
   cfg=scope['cfg']
   original={'preferences':{'mode':'русский'},'mcpServers':{'other':{'command':'unchanged'}}}

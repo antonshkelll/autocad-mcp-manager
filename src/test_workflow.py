@@ -15,6 +15,12 @@ async def workflow():
             r=await s.call_tool(tool,params)
             assert not r.isError,(tool,str(r.content)[:400])
             return r.structuredContent or json.loads(r.content[0].text)
+        for phrase,want,skip in [('Перекинь из Автокада в Нанокад','cad_transfer','lira_calculate'),('Из нанокада в лиру проверь кровлю','nano_axes_check','cad_transfer'),('В нанокаде начерти окружность','nano_draw','lira_calculate'),('Только проверь в нанокаде без изменений','nano_inspect','cad_transfer')]:
+            route=await call_one('cad_skill_route',request=phrase)
+            assert want in str(route) and skip not in str(route),route
+        preview=await call_one('nano_preview',items=[dict(kind='line',start=[0,0,0],end=[50,0,0])])
+        assert preview
+        print('ROUTES AND PREVIEW PASS',flush=True)
         for text,expected in cases:
             result=await call_one('cad_skill_route',request=text)
             assert expected<={v['id'] for v in result['matches']}
@@ -49,11 +55,16 @@ async def workflow():
         for x in (0,4):doc.modelspace().add_line((x,0,0),(2,0,1),dxfattribs={'layer':'Оси'})
         path=folder/'Кровля.dxf'
         doc.saveas(path)
-        for target in ('lira10','sapr','sapfir'):
+        for target in ('lira10','sapfir'):
+            assert (await s.call_tool('roof_prepare',dict(filename=path.name,sections={'Оси':'S1'},unit='m',target=target))).isError
+        for target in ('auto','sapr'):
             data=await call_one('roof_prepare',filename=path.name,sections={'Оси':'S1'},unit='m',target=target)
             assert data['count']==2 and data['members'][0]['xyz_mm'][1]==[2000,0,1000]
             key=data['id']
-            assert (await call_one('roof_context',transfer=key))['target']==target
+            review=await call_one('lira_preview',transfer=key,previous=key)
+            assert review['axes']==2 and review['review_id'] and not review['changes']['added']['count']
+            assert (await s.call_tool('lira_scheme',dict(transfer=key,approved=True))).isError
+            assert (await call_one('roof_context',transfer=key))['target']=='sapr'
             assert key in (await call_one('roof_context'))['recent']
             table=folder/data['template']
             assert (await s.call_tool('roof_results',dict(transfer=key,filename=table.name))).isError

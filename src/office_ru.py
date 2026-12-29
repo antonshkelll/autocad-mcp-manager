@@ -57,6 +57,8 @@ def snap(filename,note):
     else:
         src=Path(live('snapshot')['path'])
         if src.suffix.lower()!='.dwg' or src.is_symlink() or not src.is_absolute():raise ValueError('Требуется сохранённый DWG')
+    return save_snapshot(src,note)
+def save_snapshot(src,note):
     id=datetime.datetime.now().strftime('%Y%m%d-%H%M%S-')+uuid.uuid4().hex[:10]
     dst=base()/('snap-'+id+src.suffix.lower())
     h=digest(src)

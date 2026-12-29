@@ -1,12 +1,12 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="src/assets/autocad-dark.svg"><img src="src/assets/autocad-light.svg" width="100%" alt="AutoCAD MCP Manager"></picture>
 
-**Windows x64 · Claude Desktop · AutoCAD**
+**Windows x64 · Claude Desktop · AutoCAD · nanoCAD 24 · ЛИРА-САПР 2024**
 
 [Что добавлено](docs/engineering6.md) · [Пример Excel](docs/examples/sample.xlsx) · [Пример DXF](docs/examples/views.dxf) · [Карта кода](graphs/manager6.html)
 
 ## Version 6
 
-**[Передача DWG и обмен с ЛИРОЙ](docs/roof6.md)** · В экспериментальном режиме можно передать сохранённую копию между AutoCAD и nanoCAD, подготовить DXF осей кровли и вернуть проверенные данные из CSV на отдельную схему. Добавлены команды создания стержневой схемы в ЛИРА-САПР и запуска расчёта на копии готовой модели LIR или FEP. Каждый модуль проверяется отдельно. Можно работать с nanoCAD и ЛИРОЙ без AutoCAD.
+**[nanoCAD 24 и ЛИРА-САПР 2024](docs/roof6.md)** · Чтение объектов и слоёв, проверка осей, предварительная проверка и пакетное построение в nanoCAD. Для кровли можно подготовить черновик стержневой схемы, запустить расчёт копии готовой модели LIR и запросить результаты. Интеграция экспериментальная. Приложения выбираются независимо.
 
 **Обновление.** Суммы в Excel видны сразу. Blender автоматически отодвигает камеру, если модель выходит за кадр. Добавлены виды из STL и экспериментальный путь для сложных тел DWG в AutoCAD 2021. Расширены проверки русских запросов и совместимости установщика.
 
@@ -14,7 +14,7 @@
 
 Расчёт материалов, Excel с проверкой цен, обмер и аудит DWG, фасады и сечения, библиотека блоков, профили бюро и восстановление копий. [20 карточек стандартов](docs/standards.md). Работа с AutoCAD не требует Blender или Revit.
 
-<a href="https://github.com/antonshkelll/autocad-mcp-manager/blob/7893d6c6fb265cae4ecfc0f86b2e94becbad85b8/AutoCAD-MCP-Manager-V6.exe?raw=true"><img src="src/assets/download6.svg" width="245" alt="Скачать EXE · V6 ↓"></a> <a href="docs/version6.md"><img src="src/assets/guide6.svg" width="245" alt="Инструкция · V6 →"></a>
+<a href="https://github.com/antonshkelll/autocad-mcp-manager/blob/0381c1494f2ccbdf2d70c89d1468522b50097b1a/AutoCAD-MCP-Manager-V6.exe?raw=true"><img src="src/assets/download6.svg" width="245" alt="Скачать EXE · V6 ↓"></a> <a href="docs/version6.md"><img src="src/assets/guide6.svg" width="245" alt="Инструкция · V6 →"></a>
 
 ## Version 5
 
@@ -28,9 +28,27 @@
 
 <a href="https://github.com/antonshkelll/autocad-mcp-manager/releases/download/version-4/AutoCAD-MCP-Manager.exe"><img src="src/assets/download4.svg" width="245" alt="Скачать EXE · V4 ↓"></a> <a href="docs/version4.md"><img src="src/assets/guide4.svg" width="245" alt="Инструкция · V4 →"></a>
 
-## Интерактивные карты Graphify
+## Как связаны программы
 
-[Код Version 6](graphs/manager6.html) · [Пять репозиториев](graphs/repositories.html) · [Интерфейсы AutoCAD 2021](graphs/autocad2021.html) · [Как читать карты и что вошло в сборку](graphs/README.md)
+```mermaid
+flowchart TD
+    C[Claude Desktop] --> M[AutoCAD MCP Manager V6]
+    M --> A[AutoCAD]
+    M --> N[nanoCAD 24]
+    M --> L[ЛИРА-САПР 2024]
+    A <-->|Копия DWG| N
+    N -->|Оси LINE| P[Проверка и эскиз]
+    A -->|Оси DXF| P
+    P -->|После согласования| L
+    L -->|Выгрузка и сверка| R[Отдельный DXF результатов]
+    M -.-> O[Revit · Blender · IFC]
+```
+
+[История изменений](https://github.com/antonshkelll/autocad-mcp-manager/commits/main/) · [Тесты и сборка](docs/build6.md)
+
+## Карта Graphify
+
+[Карта V6](graphs/manager6.html) · [Навигация по коду для ИИ и разработчиков](AGENTS.md) · [Источники](graphs/README.md)
 
 На странице файла нажмите **Download raw file** и откройте HTML в браузере с интернетом.
 
@@ -38,7 +56,7 @@
 
 ## Окно Version 6
 
-![Четыре компонента и кнопка проверки](src/assets/preview6.png)
+![Проверка доступных программ](src/assets/preview6.png)
 
 [Сборка и результаты проверок](docs/build6.md) · [Исходная документация Version 5](docs/development.md)
 

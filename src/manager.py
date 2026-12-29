@@ -138,6 +138,9 @@ def previous_install(old):
   for back in ('com','ezdxf'):
    prior=entry(mode,back)
    import copy
+   v6=copy.deepcopy(prior)
+   v6['env']['DISCOVERY_PINNED']=','.join(n for n in v6['env']['DISCOVERY_PINNED'].split(',') if n not in ('lira_preview','nano_inspect','nano_axes_check','nano_preview','nano_draw'))
+   if old==v6:return True
    previous=copy.deepcopy(prior)
    previous['env']['DISCOVERY_PINNED']=previous['env']['DISCOVERY_PINNED'].split(',standards_ru')[0]
    if old==previous:return True

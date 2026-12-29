@@ -4,8 +4,11 @@ import time,subprocess
 import csv, hashlib, io, json, math, os, re, sys, uuid
 from pathlib import Path
 
-TARGETS={'lira10':'ЛИРА 10','sapr':'ЛИРА-САПР','sapfir':'САПФИР'}
-PATTERNS={'lira10':r'(лира|lira)\s*10\b','sapr':r'(лира|lira)[ -]*(сапр|sapr)','sapfir':r'сапфир|sapfir|saphir','nano':r'nanocad|нанокад'}
+TARGETS={'sapr':'ЛИРА-САПР 2024'}
+PATTERNS={'sapr':r'(?i)\b(?:лира|lira)[\s‑–-]*(?:сапр|sapr)[\s‑–-]*2024\b',
+          'nano':r'(?i)\b(?:nanocad|нанокад)\s*(?:20)?24\b'}
+SAPR_PROGIDS=('LiraSapr.Application.2024','LiraSapphire.Application.2024')
+
 def installed():
     return list(_installed(int(time.monotonic()//15)))
 
@@ -28,7 +31,7 @@ def _installed(bucket):
 
 def nano_com(layer,expected):
     import win32com.client
-    doc=win32com.client.GetActiveObject('nanoCAD.Application').ActiveDocument
+    doc=win32com.client.GetActiveObject(CAD['nano']).ActiveDocument
     name=str(doc.Name)
     if layer and (not expected or name!=expected):raise ValueError('Другой документ')
     result=dict(name=name,entities_count=int(doc.ModelSpace.Count),layers_count=int(doc.Layers.Count),via='COM')
@@ -36,29 +39,14 @@ def nano_com(layer,expected):
         result['layers']=[str(doc.Layers.Item(i).Name) for i in range(min(100,result['layers_count']))]
         return result
     if result['entities_count']>30000:raise ValueError('Используйте DXF')
-    lines=[]
+    lines=[];handles=[]
     for e in doc.ModelSpace:
         if e.Layer!=layer:continue
         if e.ObjectName!='AcDbLine':raise ValueError('Нужны оси LINE')
+        handles.append(str(e.Handle))
         lines.append([list(e.StartPoint),list(e.EndPoint)])
-    result['lines']=lines
+    result.update(source_identity=digest(str(Path(doc.FullName).resolve()).casefold().encode()),lines=lines,handles=handles,units=int(doc.GetVariable('INSUNITS')))
     return result
-
-def nano_http():
-    # Optional Evans-Sense engine, fixed read-only endpoints on loopback.
-    import http.client
-    def get(path):
-        c=http.client.HTTPConnection('127.0.0.1',5080,timeout=.6)
-        try:
-            c.request('GET','/api/'+path)
-            r=c.getresponse()
-            if r.status!=200:raise ValueError()
-            return json.loads(r.read(65537))
-        finally:c.close()
-    if get('system/health').get('status')!='ok':raise ValueError()
-    doc=get('document')
-    if not doc.get('name'):raise ValueError()
-    return dict(name=str(doc['name']),entities_count=int(doc['entities_count']),via='HTTP')
 
 def nano(layer='',expected=''):
     from integrations import invoke
@@ -70,16 +58,17 @@ def nano(layer='',expected=''):
 
 def status(live):
     found=installed()
-    names=[TARGETS[k] for k in TARGETS if k in found]
     out=dict(nano='Найден · нет связи' if 'nano' in found else 'Не найден',
-             lira=(names[0]+' · файлы' if len(names)==1 else 'Несколько · выберите в чате' if names else 'Не найдена'))
+             lira='ЛИРА-САПР 2024 · файлы' if 'sapr' in found else 'Не найдена')
     if live:
-        try:
-            import winreg
-            with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT,r'LiraSapr.Application\CLSID'):
-                import lira_bridge
-                if lira_bridge.native('status')['sapr']=='COM':out['lira']='Готов · ЛИРА-САПР COM'
-        except Exception:pass
+        import winreg
+        for progid in SAPR_PROGIDS:
+            try:
+                with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT,progid+r'\CLSID'):
+                    import lira_bridge
+                    if lira_bridge.native('status')['sapr']=='COM':out['lira']='Готов · ЛИРА-САПР COM'
+                    break
+            except Exception:pass
         try:out['nano']='Готов · '+nano()['via']
         except Exception:pass
     return out
@@ -118,7 +107,7 @@ def read_context(key):
 def context(key='',offset=0):
     if not key:
         files=sorted(root().glob('roof_*.json'),key=lambda p:p.stat().st_mtime,reverse=True)
-        return dict(detected=installed(),recent=[p.stem[5:] for p in files[:10]],mode='ЛИРА · файловый обмен, расчёт выполняет инженер')
+        return dict(detected=installed(),recent=[p.stem[5:] for p in files[:10]],mode='ЛИРА-САПР 2024 · проверьте связь через lira_status')
     ctx=read_context(key)
     rows=ctx.pop('members')
     return dict(ctx,id=key,count=len(rows),members=rows[max(0,offset):max(0,offset)+25])
@@ -126,21 +115,23 @@ def context(key='',offset=0):
 HEADER=['transfer','member','solver_id','case','deflection_mm','utilization_ratio']
 def prepare(filename,sections,unit,target='auto',expected=''):
     import ezdxf
-    if target=='auto':
-        options=set(installed())&TARGETS.keys()
-        if len(options)!=1:raise ValueError('Уточните lira10, sapr или sapfir')
-        target=options.pop()
+    if target=='auto':target='sapr'
+    handles={}
     if target not in TARGETS or unit not in ('mm','m','cm'):raise ValueError('Уточните программу и единицы')
     if not sections or len(sections)>100 or any(not k.strip() or not v.strip() or len(v)>120 for k,v in sections.items()):raise ValueError('Укажите слой и сечение')
     prefix='roof_'+uuid.uuid4().hex
     if not filename:
         if len(sections)!=1:raise ValueError('Для COM задайте один слой')
         layer=next(iter(sections))
-        raw=nano(layer,expected)['lines']
+        snapshot=nano(layer,expected)
+        if snapshot.get('units',0) not in (0,{'mm':4,'cm':5,'m':6}[unit]):raise ValueError('Единицы nanoCAD отличаются')
+        raw=snapshot['lines']
         if not 0<len(raw)<=3000:raise ValueError('Нужно 1–3000 осей')
         source=ezdxf.new('R2010',units={'mm':4,'cm':5,'m':6}[unit])
         if layer not in source.layers:source.layers.add(layer)
-        for a,b in raw:source.modelspace().add_line(a,b,dxfattribs={'layer':layer})
+        for i,(a,b) in enumerate(raw):
+            line=source.modelspace().add_line(a,b,dxfattribs={'layer':layer})
+            if 'handles' in snapshot:handles[line.dxf.handle]=snapshot['handles'][i]
         filename=prefix+'_snapshot.dxf'
         save(source,filename)
     path=checked(filename,'.dxf')
@@ -162,11 +153,11 @@ def prepare(filename,sections,unit,target='auto',expected=''):
         seen.add(pair); used.add(layer)
         if layer not in output.layers:output.layers.add(layer)
         line=output.modelspace().add_line(*pts,dxfattribs={'layer':layer})
-        members.append(dict(id='M'+str(len(members)+1),source=e.dxf.handle,handle=line.dxf.handle,layer=layer,section=sections[layer],xyz_mm=pts))
+        members.append(dict(id='M'+str(len(members)+1),source=handles.get(e.dxf.handle,e.dxf.handle),handle=line.dxf.handle,layer=layer,section=sections[layer],xyz_mm=pts))
     if used!=set(sections) or digest(path.read_bytes())!=h:raise ValueError('Пустой слой или изменённый источник')
     out=prefix+'_axes.dxf'
     save(output,out)
-    data=json.dumps(dict(target=target,source=filename,snapshot_of=expected if filename==prefix+'_snapshot.dxf' else '',axes=out,
+    data=json.dumps(dict(target=target,source=filename,source_identity=snapshot.get('source_identity','') if filename==prefix+'_snapshot.dxf' else '',snapshot_of=expected if filename==prefix+'_snapshot.dxf' else '',axes=out,
         files={filename:h,out:digest(checked(out,'.dxf').read_bytes())},members=members,ignored=ignored,
         template=prefix+'.csv',next='Проверить оси и единицы, назначить сечения, материалы, опоры, связи и нагрузки в ЛИРЕ. Сопоставить ID вручную. Расчёт не выполнен.'),ensure_ascii=False).encode()
     key=digest(data)[:32]
@@ -202,7 +193,7 @@ def overlay(key,filename):
     save(doc,name)
     return dict(file=name,count=len(ids),case=cases.pop(),notice='Отдельная схема по данным CSV. Проверьте привязку и актуальность исходной модели. Заключение не выдавалось.')
 
-CAD={'autocad':'AutoCAD.Application','nano':'nanoCAD.Application'}
+CAD={'autocad':'AutoCAD.Application','nano':'nanoCAD.Application.24.0'}
 
 def file_hash(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -256,8 +247,5 @@ if __name__=='__main__':
     if len(sys.argv)==2:
         print(json.dumps(cad_session(*json.loads(sys.stdin.buffer.read()))))
         sys.exit()
-    try:result=nano_com(*sys.argv[1:])
-    except Exception:
-        if sys.argv[1]:raise
-        result=nano_http()
+    result=nano_com(*sys.argv[1:])
     print(json.dumps(result))

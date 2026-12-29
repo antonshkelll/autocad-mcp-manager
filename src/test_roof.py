@@ -57,15 +57,20 @@ class Exchange(unittest.TestCase):
                 s=roof.status(True)
                 self.assertIn(roof.TARGETS[k],s['lira'])
                 self.assertIn('Готов',s['nano'])
-        with patch.object(roof,'installed',return_value=['sapr','lira10']):
-            with self.assertRaises(ValueError):roof.prepare('a.dxf',{'0':'S'},'mm')
+        import re
+        for name in ('ЛИРА-САПР 2024','LIRA-SAPR 2024 R2'):
+            self.assertRegex(name,roof.PATTERNS['sapr'])
+        for name in ('ЛИРА 10','САПФИР 2024','ЛИРА-САПР 2025','LIRA-SAPR 2023'):
+            self.assertNotRegex(name,roof.PATTERNS['sapr'])
+        self.assertRegex('nanoCAD 24.0',roof.PATTERNS['nano'])
+        self.assertNotRegex('nanoCAD 25.0',roof.PATTERNS['nano'])
 
-    def test_nano_http(self):
-        with patch('http.client.HTTPConnection') as conn:
-            r=conn.return_value.getresponse.return_value
-            r.status=200
-            r.read.side_effect=[b'{"status":"ok"}',b'{"name":"a.dwg","entities_count":2}']
-            self.assertEqual(roof.nano_http()['entities_count'],2)
+    def test_nano_units(self):
+        with patch.object(roof,'nano',return_value={'units':4,'handles':['AB'],'lines':[[[0,0,0],[1,1,1]]]}):
+            with self.assertRaises(ValueError):roof.prepare('',{'Верх':'S1'},'cm','auto','крыша.dwg')
+            data=roof.prepare('',{'Верх':'S1'},'mm','auto','крыша.dwg')
+            self.assertEqual(data['members'][0]['source'],'AB')
+            self.assertEqual(data['members'][0]['section'],'S1')
 
     def test_invalid_axes(self):
         d=ezdxf.new(units=4)
@@ -81,7 +86,7 @@ class Exchange(unittest.TestCase):
 
     def test_snapshot(self):
         with patch.object(roof,'nano',return_value={'lines':[[[0,0,0],[1,1,1]]]}):
-            data=roof.prepare('',{'Верх':'S1'},'cm','sapfir','крыша.dwg')
+            data=roof.prepare('',{'Верх':'S1'},'cm','sapr','крыша.dwg')
         self.assertEqual(data['members'][0]['xyz_mm'][1],[10,10,10])
         p=self.root/'a.csv'
         for value in ['nan','inf','-2']:

@@ -39,13 +39,11 @@ class Lira(unittest.TestCase):
             self.assertEqual(l.build(app,self.ctx,'test')['bars'],2)
             app.StartAnalysis.assert_not_called()
 
-    def test_fep(self):
-        src=self.root/'Расчёт.fep'
-        src.write_bytes(b'fixture')
-        with patch.object(l,'lira10_paths',return_value=[Path('lira.exe')]),patch.object(l.subprocess,'Popen') as run:
-            l.calculate(src.name,'id')
-            self.assertEqual(run.call_args.args[0],['lira.exe',str(self.root/'calc_id.fep'),'CALCULATION'])
-            self.assertEqual(src.read_bytes(),b'fixture')
+    def test_edition(self):
+        with patch('win32com.client.GetActiveObject',side_effect=OSError) as com:
+            with self.assertRaises(ValueError):l.sapr()
+            self.assertTrue(all(c.args[0].endswith('.2024') for c in com.call_args_list))
+        with self.assertRaises(ValueError):l.calculate('other.fep','id')
 
     def test_solver(self):
         (self.root/'x.lir').write_bytes(b'fixture')

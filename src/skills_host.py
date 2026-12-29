@@ -3,7 +3,9 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 PACK=ROOT/'cad_skills.zip'
 RULES={
-'roof':('', 'Для переноса сохранённого DWG между программами cad_transfer, затем cad_context по ID. nano_document читает nanoCAD. Для ЛИРЫ проверь lira_status. lira_scheme создаёт новую геометрию в ЛИРА-САПР. lira_calculate только после подтверждения готовности инженером. lira_results читает перемещения и усилия из LiraResAPI после сверки протокола, lira_table читает экспорт. Не выдавай запуск за результат. roof_context ищет передачу, roof_prepare готовит DXF осей и паспорт для ЛИРЫ, roof_results возвращает отдельный DXF по шаблону CSV. Сопоставление и проверка инженером обязательны. Не вызывай команды AutoCAD для nanoCAD.', 'перенеси.*dwg|нанокад|нано кад|nanocad|лир[ауые]|lira|сапфир|sapfir|прогиб'),
+'handoff':('', 'Работай только с указанными программами. Не синхронизируй файлы автоматически. Следуй маршруту cad_skill_route.','(?!)'),
+'nano24':('', 'Работай только с nanoCAD 24. Прочитай nano_inspect. Для осей вызови nano_axes_check. Для построений сначала nano_preview, покажи параметры пользователю и только после согласия nano_draw для того же документа. Проверь результат повторно. Не перенаправляй операции в AutoCAD.','нанокад|нано[ -]?кад|nano[ -]?cad|накад'),
+'roof':('', 'nano_document читает nanoCAD. Для ЛИРЫ проверь lira_status. lira_scheme создаёт новую геометрию в ЛИРА-САПР. lira_calculate только после подтверждения готовности инженером. lira_results читает перемещения и усилия из LiraResAPI после сверки протокола, lira_table читает экспорт. Не выдавай запуск за результат. roof_context ищет передачу, roof_prepare готовит DXF осей и паспорт для ЛИРЫ, roof_results возвращает отдельный DXF по шаблону CSV. Сопоставление и проверка инженером обязательны. Не вызывай команды AutoCAD для nanoCAD.', 'перенеси.*dwg|нанокад|нано кад|nanocad|лир[ауые]|lira|прогиб'),
 'plan':('planta-arquitectonica','План этажа по помещениям, проёмам и мебели. Уточни размеры, толщину стен и единицы.','план этажа|план дом|план квартир|планиров|помещен|комнат|поэтаж|архитектурн.*план'),
 'parcel':('cuadro-de-construccion','Границы участка по упорядоченным вершинам и таблица координат. Уточни систему координат.','межев|границ.*участ|земельн|координат.*участ|кадастр|ведомост.*координат|участ.*координат'),
 'terrain':('perfil-de-terreno','Продольный профиль, отметки рельефа и проектная линия. Нужны пикеты и высоты.','рельеф|пикет|продольн.*профил|профил.*(земл|дорог|трасс|местност|участ)'),
@@ -37,11 +39,26 @@ def prefix(skill):
 def route(request):
     q=request[:2000].lower().replace('ё','е')
     ids=[k for k,(_,_,pat) in RULES.items() if re.search(pat,q)]
+    nano='nano24' in ids
+    lira=bool(re.search(r'лир[ауыеой]|lira|сапр.*2024',q))
+    acad=bool(re.search(r'авто[ -]?кад|auto[ -]?cad',q))
+    transfer=bool(re.search('перен|перекин|переда|переброс|перетащ|откро|перевед|скопир|из .* в ',q))
+    steps=[]
+    if nano and not lira and 'roof' in ids:ids.remove('roof')
+    if nano and acad and transfer:
+        steps.append('Уточни направление и точное имя сохранённого DWG. Используй cad_transfer только по запросу, затем cad_context с полученным id. Для копии в nanoCAD вызови nano_inspect, для AutoCAD drawing_info. Сверь имя и сохрани исходную задачу. При расхождении остановись.')
+    if nano and lira:
+        if 'roof' not in ids:ids.append('roof')
+        steps.append('Прочитай nano_inspect, уточни слой LINE, единицы, допуск и сечения. Проверь nano_axes_check, сообщи о разрывах и дублях. По запросу передачи используй roof_prepare с expected, target=sapr. Для продолжения сохрани id, затем roof_context. После согласования создай черновик lira_scheme. Не считай его готовой моделью.')
+    if lira:
+        steps.append('Проверь lira_status. Для расчёта нужна подготовленная инженером модель LIR. После согласования lira_calculate один раз. После сверки протокола запроси lira_results по имени полученной копии, номерам узлов или элементов и загружению.')
+    if steps:
+        ids.insert(0,'handoff')
     if 'budget' in ids and 'блоков' in q and 'library' in ids and not re.search('материал|кирпич|цен|стоим|бетон|смет|закуп',q):ids.remove('budget')
     if 'revit' in ids and 'ведомост' in q and not re.search('revit|ревит|семейств',q):ids.remove('revit')
     if re.search('не (?:меняй|изменяй|трогай|сохраняй|записывай)|без (?:записи|изменений)|только (?:проверь|покажи|прочитай|чтение)',q):
-        return dict(matches=[dict(id=k,guide=RULES[k][1]) for k in ids],next='Режим без записи. Только чтение, без сохранения и изменения модели. Уточни задачу, если нужны правки.')
-    return dict(matches=[dict(id=k,guide=RULES[k][1]) for k in ids],next='Уточни задачу, не угадывай' if not ids else 'Прочитай cad_skill_read по нужным id. Уточни недостающие данные и формат DWG или DXF.')
+        return dict(matches=[dict(id=k,guide={'nano24':'Только nano_inspect и nano_axes_check, без записи.','roof':'Только lira_status и чтение существующих результатов.'}.get(k,RULES[k][1])) for k in ids if k!='handoff'],next='Режим без записи. Только чтение, без сохранения и изменения модели. Уточни задачу, если нужны правки.')
+    return dict(matches=[dict(id=k,guide=' '.join(steps) if k=='handoff' else RULES[k][1]) for k in ids],next='Уточни задачу, не угадывай' if not ids else 'Прочитай cad_skill_read по нужным id. Уточни недостающие данные и формат DWG или DXF.')
 
 def read(skill,file='SKILL.md'):
     if skill not in RULES:raise ValueError('Неизвестный навык')
@@ -83,7 +100,7 @@ def start():
     sys.path.insert(0,str(ROOT/'pro'))
     import server
     from discovery.aliases import TOOL_ALIASES,ToolAliases
-    msg='Отвечай по-русски. Перед профильным заданием вызови cad_skill_route с фразой пользователя, затем cad_skill_read только для подходящих навыков. Оригиналы на английском и испанском трактуй по-русски. Сверяй доступность инструментов, не выполняй сторонние скрипты. DXF создавай только по запросу, отдельно от DWG. Не выдумывай размеры и реквизиты. Для СПДС и ГОСТ вызови standards_ru. Перед массовой правкой предложи project_snapshot и уточни профиль организации. Для расценок нужен источник.'
+    msg='Отвечай по-русски. Перед изменениями покажи план и эскиз, запроси явное согласие, после сверь результат. В AutoCAD используй project_snapshot, доступный предпросмотр apply=false и для групп transaction_begin с проверкой drawing_diff перед commit или rollback. Если нет предпросмотра, предупреди. В nanoCAD передавай в nano_preview document_id и layer. Для ЛИРА-САПР перед созданием или расчётом вызывай lira_preview. Передавай одноразовый review_id только после согласия, не повторяй операции автоматически. Перед профильным заданием вызови cad_skill_route с фразой пользователя, затем cad_skill_read только для подходящих навыков. Оригиналы на английском и испанском трактуй по-русски. Сверяй доступность инструментов, не выполняй сторонние скрипты. DXF создавай только по запросу, отдельно от DWG. Не выдумывай размеры и реквизиты. Для СПДС и ГОСТ вызови standards_ru. Перед массовой правкой предложи project_snapshot и уточни профиль организации. Для расценок нужен источник.'
     orig=server._server_instructions
     server._server_instructions=lambda *a,**kw:msg+'\n'+orig(*a,**kw)
     server.mcp.instructions=msg+'\n'+(server.mcp.instructions or '')

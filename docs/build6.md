@@ -6,7 +6,7 @@
 
 Ветка main содержит исходники. Ветка download-v6 содержит установщик для Windows x64. SHA256 файла AutoCAD-MCP-Manager-V6.exe
 
-    6CA1C28FC7CD79591F0EBC37F8F74F737BD45454A8194BB3088BD1FD3923F09E
+    05FFA867B1B0D4C040805EC6C4779BA2FCB888722C7ED256BCBE537685EA47D6
 
 Проверка в PowerShell
 
@@ -59,6 +59,13 @@ native_bridge.py использует COM для выбора документа
 
 ## Интерфейсы ЛИРЫ
 
-Для ЛИРА-САПР использованы таблицы координат и элементов из LIRA_API.PDF и описание COM из [демодистрибутива](https://www.liraland.ru/lira/demo.php). Для FEP используется [командная строка ЛИРЫ 10.12](https://lira-soft.com/upload/iblock/7b9/an6bai2i3shhypwx4gdz9f0lly5daoqv/Rukovodstvo_pol_zovatelya_LIRA_10.12.pdf#page=833).
+Для ЛИРА-САПР использованы таблицы координат и элементов из LIRA_API.PDF и описание COM из [демодистрибутива](https://www.liraland.ru/lira/demo.php).
 
 В src/lira_tools.zip включены модули discovery, typelibs, results, errors и numbers из [lira-sapr-mcp, редакция e642cca](https://github.com/Tinivanser/lira-sapr-mcp/tree/e642cca10a188aa9ed813dbef11f6940754ba903) по [лицензии MIT](lira-license.txt). Автор Evgenii Veremev. Инициализаторы пакетов оставлены пустыми. Лицензия также находится внутри архива. Тест test_lira.py проверяет формирование таблиц, обработку отказов, подготовку копий и проверку полноты ответов на имитации API.
+
+
+## Профиль 2024
+
+Целевые интерфейсы nanoCAD.Application.24.0 и ЛИРА-САПР 2024. [Пример COM для nanoCAD 24](https://forum.nanocad.ru/t/kak-otkryvat-kazhdyj-fajl-v-svoem-ekzemplyare-nc/253) · [Описание платформы](https://www.nanocad.ru/press/article/premera-platformy-nanocad-24/).
+
+В отдельной копии среды запустите test_nano24.py, test_review24.py, test_preview.py и test_workflow.py. Они проверяют пакетные построения на имитации COM, снимки, отказы при изменении данных, предварительные виды и выбор команд через локальный MCP. Сравните документ, слой и сечения с исходным проектом перед применением.
