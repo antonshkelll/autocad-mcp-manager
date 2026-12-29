@@ -127,4 +127,27 @@ def start():
     import engineering_ru
     engineering_ru.register(server)
     import native_bridge
-if __name__=='__main__':start()
+def launch():
+    if os.getenv('MCP_CLIENT')=='desktop' and ROOT.parent.name=='AutoCAD MCP Manager 6':
+        import re
+        store=ROOT.parent/'versions'
+        try:
+            active,previous,base,highest,auto=(store/'active.txt').read_text('utf8').split('|')
+            if not all(re.fullmatch(r'6\.0\.[1-9][0-9]{0,3}',v) for v in (active,previous,base,highest)):raise ValueError()
+            slot=store/active
+            exe=store/base/'AutoCAD-MCP-Manager-V6.exe'
+            if auto=='on' and exe.is_file():
+                subprocess.Popen([str(exe),'--refresh'],creationflags=subprocess.CREATE_NO_WINDOW,
+                    stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            if active!=base:
+                rt=slot/'runtime'
+                try:result=subprocess.call([str(rt/'python.exe'),'-X','utf8',str(rt/'skills_host.py')],cwd=rt)
+                except OSError:result=-1
+                if result and exe.is_file():
+                    subprocess.run([str(exe),'--fallback',active],timeout=8,check=False,creationflags=subprocess.CREATE_NO_WINDOW,
+                        stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                if result!=-1:return result
+        except (ValueError,OSError,subprocess.TimeoutExpired):pass
+    start()
+
+if __name__=='__main__':sys.exit(launch())

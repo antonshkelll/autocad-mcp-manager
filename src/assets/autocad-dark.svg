@@ -4,9 +4,9 @@
   <text x="48" y="74" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="600" fill="#ff435b">Инженерные инструменты · Windows</text>
   <text x="46" y="134" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="50" font-weight="700" letter-spacing="-1.5" fill="#f5f5f7">AutoCAD MCP Manager</text>
  <g font-family="Segoe UI,Arial,sans-serif">
- <text x="48" y="185" fill="#c6bcc2" font-size="26">Подключение Claude Desktop к AutoCAD</text>
- <text x="48" y="273" font-size="21" fill="#c6bcc2">C# · Python · MCP · DXF</text>
- <text x="48" y="325" font-size="23" font-weight="600" fill="#ff435b">Открыть проект ↗</text>
+ <text x="48" y="185" fill="#c6bcc2" font-size="26">AutoCAD · nanoCAD 24 · ЛИРА-САПР 2024</text>
+ <text x="48" y="273" font-size="21" fill="#c6bcc2">Claude Desktop · MCP</text>
+ <text x="48" y="325" font-size="23" font-weight="600" fill="#ff435b">Version 6</text>
  <rect x="872" y="40" width="344" height="304" rx="26" fill="#301720"/>
  <g stroke="#ff435b" stroke-width="1" opacity=".19"><path d="M900 65v252"/><path d="M924 65v252"/><path d="M948 65v252"/><path d="M972 65v252"/><path d="M996 65v252"/><path d="M1020 65v252"/><path d="M1044 65v252"/><path d="M1068 65v252"/><path d="M1092 65v252"/><path d="M1116 65v252"/><path d="M1140 65v252"/><path d="M1164 65v252"/><path d="M1188 65v252"/><path d="M894 74h300"/><path d="M894 98h300"/><path d="M894 122h300"/><path d="M894 146h300"/><path d="M894 170h300"/><path d="M894 194h300"/><path d="M894 218h300"/><path d="M894 242h300"/><path d="M894 266h300"/><path d="M894 290h300"/><path d="M894 314h300"/></g>
  <g fill="none" stroke="#f5f5f7" stroke-width="3">

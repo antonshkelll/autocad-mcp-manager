@@ -31,7 +31,7 @@ def install():
   for sub in ['purelib','platlib']:
    if (folder/sub).exists():shutil.copytree(folder/sub,dest,dirs_exist_ok=True)
 from contextlib import asynccontextmanager
-home=root.parent
+home=Path(os.environ['CAD6_BASE']) if os.environ.get('CAD6_BASE') else root.parent
 work=Path.home()/'autocad-mcp-workspace-v6'
 key='autocad-engineering-v6'
 SOLIDS="solid_box solid_cylinder solid_extrude solid_revolve solid_boolean solid_primitive helix_3d".split()
@@ -47,7 +47,8 @@ def env_for(folder,backend,edit):
  pins+=READ+(WRITE+['transaction_begin','transaction_commit','transaction_rollback','drawing_diff'] if edit else [])
  return dict(ENABLE_3D=str(live).lower(),DISCOVERY_PINNED=','.join(pins),AUTOCAD_MCP_BACKEND=backend,ALLOWED_PATHS=str(folder),READ_ONLY=str(not edit).lower(),CAD_LAUNCH='never',CAD_SEAT='guard',LISP_POLICY='off',TOOL_DENYLIST='system_run_command,system_run_lisp',TOOL_PACKS='all',DISCOVERY_MODE='search',MCP_CLIENT='desktop',FASTMCP_SHOW_SERVER_BANNER='false')
 def entry(edit,backend):
- return dict(command=str(root/'python.exe'),args=['-X','utf8',str(root/'skills_host.py')],env=env_for(work,backend,edit))
+ launch=home/'runtime' if os.environ.get('CAD6_BASE') else root
+ return dict(command=str(launch/'python.exe'),args=['-X','utf8',str(launch/'skills_host.py')],env=env_for(work,backend,edit))
 rows=[]
 def record(state,msg):
  rows.append(state+'   '+msg)
@@ -57,6 +58,7 @@ async def connect(folder,backend='ezdxf',alt=False,readonly=False):
  from mcp import ClientSession,StdioServerParameters
  from mcp.client.stdio import stdio_client
  e=entry(not readonly,backend)
+ e.update(command=str(root/'python.exe'),args=['-X','utf8',str(root/'skills_host.py')])
  env=env_for(folder,backend,not readonly)
  env.update(MCP_CLIENT='check',AUTOCAD_MCP_ALLOWED_DIRS=str(folder),AUTOCAD_MCP_READ_ONLY='1')
  args=['-X','utf8','-m','autocad_mcp.server'] if alt else e['args']
@@ -166,7 +168,7 @@ def change(action):
  doc=parse(raw)
  servers=doc.setdefault('mcpServers',{})
  old=servers.get(key)
- exe=str(root/'python.exe')
+ exe=entry(False,'com')['command']
  if key in servers and not previous_install(old) and (not isinstance(old,dict) or old.get('command')!=exe or old.get('args')!=entry(False,'com')['args']):raise ValueError('Имя сервера занято. Настройки не изменены.')
  if action=='remove':
   if key not in servers:return
@@ -262,7 +264,14 @@ def run():
 try:
  action=sys.argv[1]
  if action=='install':install()
+ elif action=='smoke':
+  async def smoke():
+   with tempfile.TemporaryDirectory() as folder:
+    for ro in (True,False):
+     async with connect(folder,readonly=ro):pass
+  asyncio.run(smoke())
  else:run()
 except Exception as e:
+ if action=='smoke':traceback.print_exc()
  say('Ошибка: '+type(e).__name__)
  sys.exit(1)

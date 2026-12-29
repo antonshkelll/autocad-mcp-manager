@@ -13,9 +13,9 @@ using System.Security.Cryptography;
 [assembly: AssemblyTitle("AutoCAD MCP Manager")]
 [assembly: AssemblyDescription("AutoCAD MCP Manager · Version 6")]
 [assembly: AssemblyProduct("AutoCAD MCP Manager")]
-[assembly: AssemblyVersion("6.0.0.0")]
-[assembly: AssemblyFileVersion("6.0.0.0")]
-class Manager {
+[assembly: AssemblyVersion("6.0.1.0")]
+[assembly: AssemblyFileVersion("6.0.1.0")]
+partial class Manager {
  static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),home=local+@"\AutoCAD MCP Manager 6",root,journal,cfg,verdict;
  static bool busy,mock,com;
  static Window w;
@@ -27,6 +27,7 @@ class Manager {
  }));}
  static void Log(string s){
  if(string.IsNullOrEmpty(s))return;
+ if(w==null){Record(s);return;}
  if(s.StartsWith("LINK|")){var a=s.Split('|');w.Dispatcher.Invoke(new Action(delegate{
  var label=Get<TextBlock>(a[1]);if(label!=null){label.Text=a[2];label.Foreground=a[2].StartsWith("Готов")?Brushes.Aquamarine:Brushes.LightSteelBlue;}
  }));}
@@ -65,6 +66,7 @@ class Manager {
  using(var from=Res("manager.py"))using(var to=File.Open(path,FileMode.CreateNew,FileAccess.Write))from.CopyTo(to);
  var info=new ProcessStartInfo(dir+@"\python.exe","-B -X utf8 "+name+" "+act+" \""+cfg+"\" "+(com?"com":"ezdxf")){
  WorkingDirectory=dir,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
+ if(!mock&&w!=null)info.EnvironmentVariables["CAD6_BASE"]=home;
  using(var p=new Process{StartInfo=info}){
  p.OutputDataReceived+=(s,e)=>Log(e.Data);p.ErrorDataReceived+=(s,e)=>Log(e.Data);
  p.Start();p.BeginOutputReadLine();p.BeginErrorReadLine();
@@ -84,7 +86,7 @@ class Manager {
  case "native_bridge.py":return hash=="15361D41496438A7AC7D5F2AFF4BF4C7BC57A8C528C0EF29F11510A0DF7EA2E8"||hash=="67A86141FC0477F58CCAAD1952B8454265DA05BA5215B529064C3835F883D0A4";
  case "quantities.py":return hash=="F16104EE3ED8313C7F6C4A1AFB456A3B69F2A5C45A4A996804F23F3CD3989545";
  case "scene6.py":return hash=="01472D8AA4205C1EAA17BA9FA20AE0EEA8063A2B3475743936539D461E8CBFDB";
- case "skills_host.py":return hash=="4D0C8F31B6CBA806AD5697240B72B41A3AEC8C22955E66BD4F74668B870A0A4D"||hash=="5BE93D2CDBCCF3FA77D5F86C368D8F54089B725FCCEA09F76CB15D34B25A6289"||hash=="74AE8D9411459BA15FDCE8A23FF3073F8C99B8FB4DDF9C8A8D279E6C041DF43D"||hash=="8841E84A74EA79D1CF2FADB68BD261F818E177B06321E0ED099C7955CA206E38"||hash=="96747741055FB97A1E2EAB5EA204AFA19660EBB569E04BE8353884ED7EB96525";
+ case "skills_host.py":return hash=="4C6E8562D6458E06E362ED5D780B449904FB97255AB1A632CFE45184172BE5D6"||hash=="4D0C8F31B6CBA806AD5697240B72B41A3AEC8C22955E66BD4F74668B870A0A4D"||hash=="5BE93D2CDBCCF3FA77D5F86C368D8F54089B725FCCEA09F76CB15D34B25A6289"||hash=="74AE8D9411459BA15FDCE8A23FF3073F8C99B8FB4DDF9C8A8D279E6C041DF43D"||hash=="8841E84A74EA79D1CF2FADB68BD261F818E177B06321E0ED099C7955CA206E38"||hash=="96747741055FB97A1E2EAB5EA204AFA19660EBB569E04BE8353884ED7EB96525";
  case "CadMcp6.dll":return hash=="1ADA6B6C57D6A40E810347677D5FB9D11C14D1A69952D8A19B6841DFC7120DB6";
  default:return false;
  }}
@@ -204,7 +206,8 @@ class Manager {
  else{
  if(act!="demo"&&act!="remove"&&!File.Exists(cfg)&&!Directory.Exists(store)&&!Directory.Exists(classic))act="absent";
  Run(root,repair?"apply":act);
- if(remove&&verdict=="REMOVED"){Bundle(true);Directory.Delete(root,true);}
+ if(!remove&&act!="demo"&&act!="absent"&&verdict!="CONFIG"&&verdict!="DXFERR"&&!File.Exists(state)){Bootstrap();RequestUpdate(false);}
+ if(remove&&verdict=="REMOVED"){Bundle(true);if(File.Exists(state))File.Delete(state);Directory.Delete(root,true);if(root!=home+@"\runtime"&&Directory.Exists(home+@"\runtime"))Directory.Delete(home+@"\runtime",true);}
  Outcome();}
  }catch(Exception e){Log(e.ToString());if(mock)Environment.ExitCode=1;Show("Проверка остановлена",e is IOException&&e.GetType()==typeof(IOException)&&e.Message.Length<105?e.Message:"Проверьте журнал и выберите «Восстановить» в меню •••.","Данные проверки в журнале");}
  w.Dispatcher.Invoke(new Action(delegate{busy=false;Get<Button>("go").IsEnabled=Get<Button>("menu").IsEnabled=true;Get<Button>("go").Content="Проверить";Get<ProgressBar>("bar").IsIndeterminate=false;if(mock)w.Close();}));
@@ -214,13 +217,16 @@ class Manager {
  static void Open(string file){string path=Path.Combine(home,file);if(!File.Exists(path)){MessageBox.Show("Сначала выполните проверку.");return;}if(file.EndsWith(".pdf"))Process.Start(path);else Process.Start(Path.Combine(Environment.SystemDirectory,"notepad.exe"),"\""+path+"\"");}
  [STAThread] static void Main(string[] args){
  try{
+ if(UpdateCommand(args))return;
  mock=args.Length==1&&args[0]=="--selftest";
+ if(!mock&&Redirect())return;
  bool first;using(var mutex=new Mutex(true,mock?"Local\\CADMCPTest4":"Local\\CADMCPManager02",out first)){
  if(!first){MessageBox.Show("Закройте предыдущее окно AutoCAD MCP Manager и запустите эту версию снова.");return;}
  w=(Window)XamlReader.Load(Res("ui.xaml"));
  if(mock)home=Path.Combine(Path.GetTempPath(),"CAD-Test-"+Guid.NewGuid());
- Safe(home);Directory.CreateDirectory(home);root=home+@"\runtime";journal=home+@"\manager.log";
- var m=new ContextMenu();
+ Safe(home);Directory.CreateDirectory(home);if(root==null)root=home+@"\runtime";journal=home+@"\manager.log";
+ Get<TextBlock>("version").Text="Claude Desktop  /  MCP  /  Version 6  ·  "+build;
+ var m=new ContextMenu();if(!mock){UpdateMenu(m);RequestUpdate(false);}
  Item(m,"Открыть отчёт",()=>Open("report.txt"));Item(m,"Открыть журнал",()=>Open("manager.log"));
  Item(m,"Показать пример PDF",()=>Open("demo-plate.pdf"));Item(m,"Тест без AutoCAD",()=>Start("demo"));
  m.Items.Add(new Separator());

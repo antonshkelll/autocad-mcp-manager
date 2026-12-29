@@ -24,3 +24,7 @@ payload6.zip
 
 skillwheels/
 src/graphify-out/
+
+*.dpapi
+*.pfx
+src/update-v6.txt

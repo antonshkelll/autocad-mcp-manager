@@ -2,7 +2,7 @@
 
 Нажмите на файл, выберите **Download raw file** и откройте его в браузере. Для библиотеки vis-network нужен доступ к unpkg.com. Увеличивайте масштаб колёсиком и выбирайте узлы. Карты показывают группы и связи в коде. Они не подтверждают работоспособность команд.
 
-* [Исходники Version 6](manager6.html) — 548 узлов и 1 358 связей. Для обмена найдите cad_transfer, handoff, prepare, read_context и overlay в engineering_ru.py и roof.py. Найдите register в engineering_ru.py и проследите цепочки до budget, item, workbook, _save_cached, views, native_mesh, stl_mesh и checked_mesh. Обновление выполняется командой graphify update . из src. Проверьте src/graphify-out/graph.html на локальные данные перед копированием в graphs/manager6.html.
+* [Исходники Version 6](manager6.html) — 582 узла и 1 499 связей. Для обновлений проследите Bootstrap, Refresh, Stage, Promote и Rollback в Updates.cs. Для обмена найдите cad_transfer, handoff, prepare, read_context и overlay в engineering_ru.py и roof.py. Найдите register в engineering_ru.py и проследите цепочки до budget, item, workbook, _save_cached, views, native_mesh, stl_mesh и checked_mesh. Обновление выполняется командой graphify update . из src. Проверьте src/graphify-out/graph.html на локальные данные перед копированием в graphs/manager6.html.
 
 ## Что использовано
 

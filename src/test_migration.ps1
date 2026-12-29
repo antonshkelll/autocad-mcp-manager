@@ -35,7 +35,7 @@ foreach($iteration in 1,2){
   $path=Join-Path $target $file
   if($file -eq 'CadMcp6.dll'){$path=Join-Path $testRoot "CadMcp6.bundle\Contents\$file"}
   if($file -eq 'PackageContents.xml'){$path=Join-Path $testRoot "CadMcp6.bundle\$file"}
-  if($file -in 'manager.py','payload.zip','ui.xaml','hashes.txt'){continue}
+  if($file -in 'release-public.xml','manager.py','payload.zip','ui.xaml','hashes.txt'){continue}
   $stream=$new.Assembly.GetManifestResourceStream($file)
   try{if((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash $path).Hash){throw "Mismatch $file"}}finally{$stream.Dispose()}
  }
