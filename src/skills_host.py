@@ -101,6 +101,14 @@ def start():
     import server
     from discovery.aliases import TOOL_ALIASES,ToolAliases
     msg='Отвечай по-русски. Перед изменениями покажи план и эскиз, запроси явное согласие, после сверь результат. В AutoCAD используй project_snapshot, доступный предпросмотр apply=false и для групп transaction_begin с проверкой drawing_diff перед commit или rollback. Если нет предпросмотра, предупреди. В nanoCAD передавай в nano_preview document_id и layer. Для ЛИРА-САПР перед созданием или расчётом вызывай lira_preview. Передавай одноразовый review_id только после согласия, не повторяй операции автоматически. Перед профильным заданием вызови cad_skill_route с фразой пользователя, затем cad_skill_read только для подходящих навыков. Оригиналы на английском и испанском трактуй по-русски. Сверяй доступность инструментов, не выполняй сторонние скрипты. DXF создавай только по запросу, отдельно от DWG. Не выдумывай размеры и реквизиты. Для СПДС и ГОСТ вызови standards_ru. Перед массовой правкой предложи project_snapshot и уточни профиль организации. Для расценок нужен источник.'
+    if os.getenv('MCP_CLIENT')=='desktop':
+        try:
+            tmp=ROOT/('access-'+str(os.getpid())+'.tmp')
+            tmp.write_text(json.dumps([os.getpid(),not server.config.settings.read_only,os.getenv('AUTOCAD_MCP_BACKEND')]))
+            tmp.replace(ROOT/'access.json')
+        except OSError:pass
+    if server.config.settings.read_only:
+        msg+=' Сейчас только чтение. Для изменений предложи нажать «Разрешить редактирование» в AutoCAD MCP Manager и полностью перезапустить Claude через трей. Не предлагай править JSON.'
     orig=server._server_instructions
     server._server_instructions=lambda *a,**kw:msg+'\n'+orig(*a,**kw)
     server.mcp.instructions=msg+'\n'+(server.mcp.instructions or '')

@@ -22,6 +22,14 @@ with tempfile.TemporaryDirectory() as td:
     assert scope['previous_install'](prev)
     prev['env']['EXTRA']='1'
     assert not scope['previous_install'](prev)
+    old=scope['entry'](mode,back)
+    old['env']['DISCOVERY_PINNED']='drawing_info,layer_list'
+    assert scope['requested_edit']('apply',old)==mode
+    assert scope['requested_edit']('read',old)==False
+    assert scope['requested_edit']('write',old)==True
+    old['command']='other.exe'
+    assert not scope['requested_edit']('apply',old)
+  assert not scope['requested_edit']('apply',None)
   print('PASS previous V6 permissions')
   scope.update(backend="com",edit=False)
   cfg=scope['cfg']

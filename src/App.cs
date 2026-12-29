@@ -13,11 +13,12 @@ using System.Security.Cryptography;
 [assembly: AssemblyTitle("AutoCAD MCP Manager")]
 [assembly: AssemblyDescription("AutoCAD MCP Manager · Version 6")]
 [assembly: AssemblyProduct("AutoCAD MCP Manager")]
-[assembly: AssemblyVersion("6.0.1.0")]
-[assembly: AssemblyFileVersion("6.0.1.0")]
+[assembly: AssemblyVersion("6.0.2.0")]
+[assembly: AssemblyFileVersion("6.0.2.0")]
 partial class Manager {
  static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),home=local+@"\AutoCAD MCP Manager 6",root,journal,cfg,verdict;
  static bool busy,mock,com;
+ static string mode="";
  static Window w;
  static T Get<T>(string n){return (T)w.FindName(n);}
  static Stream Res(string n){return Assembly.GetExecutingAssembly().GetManifestResourceStream(n);}
@@ -31,6 +32,7 @@ partial class Manager {
  if(s.StartsWith("LINK|")){var a=s.Split('|');w.Dispatcher.Invoke(new Action(delegate{
  var label=Get<TextBlock>(a[1]);if(label!=null){label.Text=a[2];label.Foreground=a[2].StartsWith("Готов")?Brushes.Aquamarine:Brushes.LightSteelBlue;}
  }));}
+ if(s.StartsWith("MODE "))mode=s=="MODE WRITE"?"Редактирование":"Только чтение";
  if(s.StartsWith("RESULT "))verdict=s.Substring(7);
  if(s=="STEP DXF")Show("Проверяем чертёж","Создаём тестовую деталь и сверяем размеры в отдельном DXF. Ваш DWG не изменяется.","Экспорт DXF и PDF");
  if(s=="STEP CONFIG")Show("Проверяем Claude","Сверяем настройки и ответ локального сервера.","Claude Desktop");
@@ -86,7 +88,7 @@ partial class Manager {
  case "native_bridge.py":return hash=="15361D41496438A7AC7D5F2AFF4BF4C7BC57A8C528C0EF29F11510A0DF7EA2E8"||hash=="67A86141FC0477F58CCAAD1952B8454265DA05BA5215B529064C3835F883D0A4";
  case "quantities.py":return hash=="F16104EE3ED8313C7F6C4A1AFB456A3B69F2A5C45A4A996804F23F3CD3989545";
  case "scene6.py":return hash=="01472D8AA4205C1EAA17BA9FA20AE0EEA8063A2B3475743936539D461E8CBFDB";
- case "skills_host.py":return hash=="4C6E8562D6458E06E362ED5D780B449904FB97255AB1A632CFE45184172BE5D6"||hash=="4D0C8F31B6CBA806AD5697240B72B41A3AEC8C22955E66BD4F74668B870A0A4D"||hash=="5BE93D2CDBCCF3FA77D5F86C368D8F54089B725FCCEA09F76CB15D34B25A6289"||hash=="74AE8D9411459BA15FDCE8A23FF3073F8C99B8FB4DDF9C8A8D279E6C041DF43D"||hash=="8841E84A74EA79D1CF2FADB68BD261F818E177B06321E0ED099C7955CA206E38"||hash=="96747741055FB97A1E2EAB5EA204AFA19660EBB569E04BE8353884ED7EB96525";
+ case "skills_host.py":return hash=="3BEA103B015006195998D9EED8FA1091D37F95D4B224C019D17379691673A91C"||hash=="4C6E8562D6458E06E362ED5D780B449904FB97255AB1A632CFE45184172BE5D6"||hash=="4D0C8F31B6CBA806AD5697240B72B41A3AEC8C22955E66BD4F74668B870A0A4D"||hash=="5BE93D2CDBCCF3FA77D5F86C368D8F54089B725FCCEA09F76CB15D34B25A6289"||hash=="74AE8D9411459BA15FDCE8A23FF3073F8C99B8FB4DDF9C8A8D279E6C041DF43D"||hash=="8841E84A74EA79D1CF2FADB68BD261F818E177B06321E0ED099C7955CA206E38"||hash=="96747741055FB97A1E2EAB5EA204AFA19660EBB569E04BE8353884ED7EB96525";
  case "CadMcp6.dll":return hash=="1ADA6B6C57D6A40E810347677D5FB9D11C14D1A69952D8A19B6841DFC7120DB6";
  default:return false;
  }}
@@ -167,14 +169,14 @@ partial class Manager {
  string detail="Подробности в меню •••";
  switch(verdict){
  case "EDIT":Show("Чтение DWG проверено","Разрешены 3D и редактирование. Проверьте создание тела на копии чертежа.","Проверка не изменяла DWG");break;
- case "PASS":Show("Подключено для чтения","Claude запросил инструменты. Менеджер прочитал открытый DWG через MCP.","Проверка пройдена");break;
- case "RESTART":case "OFFRESTART":Show("Перезапустите Claude","Выйдите из Claude через трей. Откройте Claude заново и повторите проверку.",verdict=="RESTART"?"Оставьте копию DWG в AutoCAD открытой":"Можно работать без AutoCAD.");break;
+ case "PASS":Show("Подключено для чтения","Claude запросил инструменты. Менеджер прочитал открытый DWG через MCP.","Для записи нажмите «Разрешить редактирование»");break;
+ case "RESTART":case "OFFRESTART":Show(mode+" · перезапустите Claude","Выйдите из Claude через трей. Откройте Claude заново и повторите проверку.",verdict=="RESTART"?"Оставьте копию DWG в AutoCAD открытой":"Можно работать без AutoCAD.");break;
  case "NOCLIENT":Show("Нет ответа Claude","Полностью закройте Claude через значок в трее и откройте снова. Затем повторите проверку.",detail);break;
  case "NOCAD":Show("AutoCAD не ответил","Остальные модули доступны по своим статусам. Для AutoCAD проверьте открытый DWG.",detail);break;
  case "CONFIG":Show("Проверьте настройки Claude","Не удалось безопасно настроить подключение. Закройте Claude и повторите проверку.",detail);break;
  case "ABSENT":Show("Откройте Claude Desktop","Войдите в Claude Desktop. Если программы нет, скачайте её через меню •••.","Автономный тест пройден");break;
  case "DEMO":Show("Тест DXF пройден","Два сервера проверили геометрию. Пример PDF доступен в меню •••.","Связь с Claude и AutoCAD не проверялась");break;
- case "OFFLINE":Show("Claude и DXF подключены","Работайте с доступными модулями из списка. Для ЛИРЫ уточните возможности в чате.",detail);break;
+ case "OFFLINE":Show("DXF · "+mode,"Работайте с доступными модулями из списка. Для ЛИРЫ уточните возможности в чате.",detail);break;
  case "REMOVED":Show("Подключение удалено","Чертежи и резервные копии настроек сохранены.","");break;
  default:Show("Ошибка проверки","Откройте журнал или выберите «Восстановить» в меню •••.",detail);break;
  }}
@@ -185,7 +187,7 @@ partial class Manager {
  if((repair||remove||act=="write")&&MessageBox.Show(act=="write"?"Разрешить Claude создавать файлы и редактировать чертежи? Используйте копии.":remove?"Удалить среду и подключение? Отчёты и резервные копии останутся.":"Установить компоненты заново и проверить подключение?","AutoCAD MCP Manager",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
  busy=true;verdict="";
  foreach(var id in new[]{"acad","blender","ifc","revit","nano","lira"}){Get<TextBlock>(id).Text="Ожидает проверки";Get<TextBlock>(id).Foreground=Brushes.LightSteelBlue;}
- Get<Button>("go").IsEnabled=Get<Button>("menu").IsEnabled=false;Get<Button>("go").Content="Проверяем…";Get<ProgressBar>("bar").IsIndeterminate=true;
+ Get<Button>("write").IsEnabled=Get<Button>("go").IsEnabled=Get<Button>("menu").IsEnabled=false;Get<Button>("go").Content="Проверяем…";Get<ProgressBar>("bar").IsIndeterminate=true;
  ThreadPool.QueueUserWorkItem(delegate{
  try{
  string store=local+@"\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude",classic=Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)+@"\Claude";
@@ -210,7 +212,7 @@ partial class Manager {
  if(remove&&verdict=="REMOVED"){Bundle(true);if(File.Exists(state))File.Delete(state);Directory.Delete(root,true);if(root!=home+@"\runtime"&&Directory.Exists(home+@"\runtime"))Directory.Delete(home+@"\runtime",true);}
  Outcome();}
  }catch(Exception e){Log(e.ToString());if(mock)Environment.ExitCode=1;Show("Проверка остановлена",e is IOException&&e.GetType()==typeof(IOException)&&e.Message.Length<105?e.Message:"Проверьте журнал и выберите «Восстановить» в меню •••.","Данные проверки в журнале");}
- w.Dispatcher.Invoke(new Action(delegate{busy=false;Get<Button>("go").IsEnabled=Get<Button>("menu").IsEnabled=true;Get<Button>("go").Content="Проверить";Get<ProgressBar>("bar").IsIndeterminate=false;if(mock)w.Close();}));
+ w.Dispatcher.Invoke(new Action(delegate{busy=false;Get<Button>("write").IsEnabled=Get<Button>("go").IsEnabled=Get<Button>("menu").IsEnabled=true;Get<Button>("go").Content="Проверить";Get<ProgressBar>("bar").IsIndeterminate=false;if(mock)w.Close();}));
  });
  }
  static void Item(ContextMenu m,string label,Action run){var i=new MenuItem{Header=label};i.Click+=(s,e)=>{try{run();}catch(Exception x){MessageBox.Show(x.Message);}};m.Items.Add(i);}
@@ -234,6 +236,7 @@ partial class Manager {
  Item(m,"Скачать Claude Desktop",()=>Process.Start("https://claude.ai/download"));
  Item(m,"Восстановить…",()=>Start("fix"));Item(m,"Удалить…",()=>Start("remove"));
  Get<Button>("menu").Click+=(s,e)=>{m.PlacementTarget=Get<Button>("menu");m.IsOpen=true;};
+ Get<Button>("write").Click+=(s,e)=>Start("write");
  Get<Button>("go").Click+=(s,e)=>Start("apply");
  if(mock)w.Loaded+=(s,e)=>Start("apply");
  w.Closing+=(s,e)=>{e.Cancel=busy;};w.ShowDialog();}

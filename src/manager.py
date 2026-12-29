@@ -118,10 +118,23 @@ def configured():
   e=json.loads(cfg.read_text('utf-8-sig'))['mcpServers'][key]
   return e==entry(edit,backend)
  except Exception:return False
+def requested_edit(action,old):
+ if action!='apply':return action=='write'
+ if not isinstance(old,dict) or not isinstance(old.get('env'),dict):return False
+ env=old['env']
+ if env.get('READ_ONLY')!='false':return False
+ # A generated tool catalogue can change independently of the permission.
+ for b in ('ezdxf','com'):
+  expected=entry(True,b)
+  if isinstance(env.get('DISCOVERY_PINNED'),str):
+   expected['env']['DISCOVERY_PINNED']=env['DISCOVERY_PINNED']
+  if old==expected:return True
+ return previous_install(old)
 def attached():
  import win32api,win32process
  try:
   pid,t,count,engine=json.loads((root/'handshake.json').read_text())
+  if json.loads((root/'access.json').read_text())!=[pid,edit,backend]:return False
   h=win32api.OpenProcess(0x410,False,pid)
   return Path(win32process.GetModuleFileNameEx(h,0)).resolve()==Path(sys.executable).resolve() and engine==backend and count>0 and win32process.GetProcessTimes(h)['CreationTime'].timestamp()<=t+1
  except Exception:return False
@@ -237,7 +250,8 @@ def run():
    if cfg.is_symlink() or cfg.parent.is_symlink() or cfg.parent.is_junction():raise ValueError('link')
    doc=parse(cfg.read_bytes() if cfg.exists() else None)
    old=doc.get('mcpServers',{}).get(key)
-   edit=action=='write' or (action=='apply' and (any(old==entry(True,b) for b in ('ezdxf','com')) or (previous_install(old) and old.get('env',{}).get('READ_ONLY')=='false')))
+   edit=requested_edit(action,old)
+   say('MODE '+('WRITE' if edit else 'READ'))
    if not configured():
     change('write' if edit else 'read')
     (root/'handshake.json').unlink(missing_ok=True)

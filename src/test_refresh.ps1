@@ -9,14 +9,14 @@ $state="$base\versions\active.txt"
 $stamp="$base\versions\checked"
 $rt="$base\runtime"
 $before=[IO.File]::ReadAllText($state)
-$out="$base\versions\6.0.1\AutoCAD-MCP-Manager-V6.exe"
+$out="$base\versions\6.0.2\AutoCAD-MCP-Manager-V6.exe"
 $code=(Get-Content App.cs -Raw).Replace('Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)','@"'+$dir+'"')
 [IO.File]::WriteAllText("$dir\SlowApp.cs",$code)
 $mock=(Get-Content Updates.cs -Raw).Replace('Download(feed+"latest/download/update-v6.txt",mem,4096);','File.AppendAllText(home+@"\hits","x");if(File.Exists(home+@"\slow"))Thread.Sleep(35000);throw new IOException("simulated offline");')
 [IO.File]::WriteAllText("$dir\SlowUpdates.cs",$mock)
 $d="$env:windir\Microsoft.NET\Framework64\v4.0.30319"
 $command=(Get-Content build.ps1|Where-Object {$_ -match 'csc.exe'}).Replace('/out:AutoCAD-MCP-Manager-V6.exe','"/out:$out"').Replace(' App.cs Updates.cs ',' "$dir\SlowApp.cs" "$dir\SlowUpdates.cs" ')
-$initial='6.0.1|6.0.1|6.0.1|6.0.1|on'
+$initial='6.0.2|6.0.2|6.0.2|6.0.2|on'
 function Get-RefreshHits { [IO.File]::ReadAllText("$base\hits").Length }
 function Invoke-RefreshTest {
  $p=Start-Process $out -ArgumentList '--refresh' -WindowStyle Hidden -PassThru
@@ -51,12 +51,12 @@ try{
  Invoke-RefreshTest
  if((Get-RefreshHits) -ne 2){throw 'disabled'}
  'PASS concurrent, 5h59, 6h01, offline, disabled'
- [IO.File]::WriteAllText($state,'6.0.2|6.0.1|6.0.1|6.0.2|off')
+ [IO.File]::WriteAllText($state,'6.0.3|6.0.2|6.0.2|6.0.3|off')
  & "$rt\python.exe" -X utf8 "$rt\slowcheck.py" smoke mock.json
- if($LASTEXITCODE -or [IO.File]::ReadAllText($state) -ne '6.0.2|6.0.1|6.0.1|6.0.2|off'){throw 'desktop pipe'}
- [IO.File]::WriteAllText($state,'6.0.3|6.0.1|6.0.1|6.0.3|off')
+ if($LASTEXITCODE -or [IO.File]::ReadAllText($state) -ne '6.0.3|6.0.2|6.0.2|6.0.3|off'){throw 'desktop pipe'}
+ [IO.File]::WriteAllText($state,'6.0.4|6.0.2|6.0.2|6.0.4|off')
  & "$rt\python.exe" -X utf8 "$rt\slowcheck.py" smoke mock.json
- if($LASTEXITCODE -or [IO.File]::ReadAllText($state) -ne '6.0.1|6.0.3|6.0.1|6.0.3|off'){throw 'missing runtime fallback'}
+ if($LASTEXITCODE -or [IO.File]::ReadAllText($state) -ne '6.0.2|6.0.4|6.0.2|6.0.4|off'){throw 'missing runtime fallback'}
  'PASS desktop pipe and missing runtime fallback'
 }finally{
  [IO.File]::WriteAllText($state,$before)
