@@ -5,10 +5,17 @@ using System.Windows.Controls;
 using System.Threading;
 using System.Diagnostics;
 partial class Manager {
+ static void WatchUpdates(){
+ var timer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMinutes(1)};
+ timer.Tick+=(s,e)=>RequestUpdate(false);
+ w.Closed+=(s,e)=>timer.Stop();
+ timer.Start();RequestUpdate(false);
+ }
  static void RequestUpdate(bool manual){
  if(mock||!File.Exists(state))return;
  if(!manual){
- try{Process.Start(new ProcessStartInfo(ProgramPath(State()[0]),"--refresh"){UseShellExecute=false,CreateNoWindow=true});}
+ try{var current=State();if(current==null||current[4]!="on"||!Due(store+@"\checked"))return;
+ Process.Start(new ProcessStartInfo(ProgramPath(current[0]),"--refresh"){UseShellExecute=false,CreateNoWindow=true});}
  catch(Exception e){Record(e.Message);}return;
  }
  if(busy){MessageBox.Show("Подождите завершения проверки.");return;}
@@ -31,10 +38,10 @@ partial class Manager {
  if(!Exclusive(delegate{var a=State();if(a==null)throw new IOException("Сначала нажмите «Проверить».");
  a[4]=a[4]=="on"?"off":"on";Atomic(state,String.Join("|",a));toggle.IsChecked=a[4]=="on";}))MessageBox.Show("Обновление уже выполняется.");
  }catch(Exception ex){MessageBox.Show(ex.Message);}};menu.Items.Add(toggle);
- Item(menu,"Вернуться к предыдущей сборке",()=>{
+ Item(menu,"Вернуться к предыдущей сборке",()=>{try{
  if(!Exclusive(delegate{var a=State();if(a==null||a[0]==a[1])throw new IOException("Резервная сборка появится после обновления.");
  if(MessageBox.Show("Выбрать "+a[1]+" вместо "+a[0]+" и приостановить автообновление?","Version 6",MessageBoxButton.YesNo)==MessageBoxResult.Yes){
- Rollback(a);toggle.IsChecked=false;MessageBox.Show("Перезапустите Claude и менеджер.");}}))MessageBox.Show("Дождитесь завершения обновления.");});
+ Rollback(a);toggle.IsChecked=false;MessageBox.Show("Перезапустите Claude и менеджер.");}}))MessageBox.Show("Дождитесь завершения обновления.");}catch(Exception ex){MessageBox.Show(ex.Message);}});
  Item(menu,"Журнал обновлений",()=>Open("updates.log"));
  menu.Items.Add(new Separator());
  }

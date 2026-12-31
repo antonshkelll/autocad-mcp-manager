@@ -31,6 +31,17 @@ class Checks(unittest.TestCase):
             self.assertLessEqual(expected,{r['id'] for r in route(text)['matches']})
     self.assertNotIn('blender',{r['id'] for r in route('Стоимость материалов на дом')['matches']})
     self.assertIn('Режим без записи',route('Только проверь, ничего не меняй')['next'])
+ def test_lira_words(self):
+    for text in ('Как смоделировать крышу в AutoCAD?', 'Проверь полировку детали','Изолировать слой'):
+        self.assertFalse({'roof','handoff'} & {r['id'] for r in route(text)['matches']})
+    for text in ('в ЛИРЕ-САПР','для Лиры','LIRA','ЛИРОЙ'):
+        self.assertTrue({'roof','handoff'} <= {r['id'] for r in route(text)['matches']})
+ def test_read_only_language(self):
+    for phrase in ('ничего не изменять','без внесения изменений','не меняйте','только для чтения','не сохранять','без правок'):
+        result=route('Из AutoCAD в nanoCAD и ЛИРА-САПР, '+phrase)
+        self.assertIn('Режим без записи',result['next'],phrase)
+        self.assertNotIn('handoff',[r['id'] for r in result['matches']])
+    self.assertNotIn('ifc_create',str(route('Покажи IFC без записи')))
  def test_excel(self):
     for price,expected in [(None,'Нет всех цен'),(0,0),(12.35,6.18)]:
         data=q.budget([dict(kind='resource',name='Сталь',unit='кг',qty=.5,price=price)])

@@ -83,10 +83,18 @@ partial class Manager {
  try{check();}
  catch{Atomic(state,String.Join("|",old[0],old[1],old[2],next,"off"));Record("Откат после ошибки "+next);throw;}
  }
+ static bool Due(string stamp){
+ Safe(stamp);
+ if(!File.Exists(stamp))return true;
+ var elapsed=DateTime.UtcNow-File.GetLastWriteTimeUtc(stamp);
+ var delay=File.ReadAllText(stamp)=="retry"?TimeSpan.FromMinutes(15):TimeSpan.FromHours(6);
+ return elapsed<TimeSpan.Zero||elapsed>=delay;
+ }
  static void Refresh(bool manual){
  var old=State();if(old==null||old[4]=="off")return;
  string stamp=store+@"\checked";Safe(stamp);
- if(!manual&&File.Exists(stamp)&&DateTime.UtcNow-File.GetLastWriteTimeUtc(stamp)<TimeSpan.FromHours(6))return;
+ if(!manual&&!Due(stamp))return;
+ try{
  Atomic(stamp,"check");
  ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
  string manifest;
@@ -109,6 +117,7 @@ partial class Manager {
  });
  Record("Готова "+v+". Перезапустите Claude и менеджер.");
  }finally{if(File.Exists(tmp))File.Delete(tmp);}
+ }catch(WebException){Atomic(stamp,"retry");throw;}
  }
  static void Stage(bool probe){
  if(!String.Equals(self,ProgramPath(build),StringComparison.OrdinalIgnoreCase))throw new IOException("Неверный путь обновления");

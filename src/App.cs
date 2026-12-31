@@ -13,8 +13,8 @@ using System.Security.Cryptography;
 [assembly: AssemblyTitle("AutoCAD MCP Manager")]
 [assembly: AssemblyDescription("AutoCAD MCP Manager · Version 6")]
 [assembly: AssemblyProduct("AutoCAD MCP Manager")]
-[assembly: AssemblyVersion("6.0.2.0")]
-[assembly: AssemblyFileVersion("6.0.2.0")]
+[assembly: AssemblyVersion("6.0.3.0")]
+[assembly: AssemblyFileVersion("6.0.3.0")]
 partial class Manager {
  static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),home=local+@"\AutoCAD MCP Manager 6",root,journal,cfg,verdict;
  static bool busy,mock,com;
@@ -88,7 +88,7 @@ partial class Manager {
  case "native_bridge.py":return hash=="15361D41496438A7AC7D5F2AFF4BF4C7BC57A8C528C0EF29F11510A0DF7EA2E8"||hash=="67A86141FC0477F58CCAAD1952B8454265DA05BA5215B529064C3835F883D0A4";
  case "quantities.py":return hash=="F16104EE3ED8313C7F6C4A1AFB456A3B69F2A5C45A4A996804F23F3CD3989545";
  case "scene6.py":return hash=="01472D8AA4205C1EAA17BA9FA20AE0EEA8063A2B3475743936539D461E8CBFDB";
- case "skills_host.py":return hash=="3BEA103B015006195998D9EED8FA1091D37F95D4B224C019D17379691673A91C"||hash=="4C6E8562D6458E06E362ED5D780B449904FB97255AB1A632CFE45184172BE5D6"||hash=="4D0C8F31B6CBA806AD5697240B72B41A3AEC8C22955E66BD4F74668B870A0A4D"||hash=="5BE93D2CDBCCF3FA77D5F86C368D8F54089B725FCCEA09F76CB15D34B25A6289"||hash=="74AE8D9411459BA15FDCE8A23FF3073F8C99B8FB4DDF9C8A8D279E6C041DF43D"||hash=="8841E84A74EA79D1CF2FADB68BD261F818E177B06321E0ED099C7955CA206E38"||hash=="96747741055FB97A1E2EAB5EA204AFA19660EBB569E04BE8353884ED7EB96525";
+ case "skills_host.py":return hash=="254C505CD9A9D7F38EA08CB2D2CD6AA3FABA2060FD6A82573A95DF06E4657BC7"||hash=="3BEA103B015006195998D9EED8FA1091D37F95D4B224C019D17379691673A91C"||hash=="4C6E8562D6458E06E362ED5D780B449904FB97255AB1A632CFE45184172BE5D6"||hash=="4D0C8F31B6CBA806AD5697240B72B41A3AEC8C22955E66BD4F74668B870A0A4D"||hash=="5BE93D2CDBCCF3FA77D5F86C368D8F54089B725FCCEA09F76CB15D34B25A6289"||hash=="74AE8D9411459BA15FDCE8A23FF3073F8C99B8FB4DDF9C8A8D279E6C041DF43D"||hash=="8841E84A74EA79D1CF2FADB68BD261F818E177B06321E0ED099C7955CA206E38"||hash=="96747741055FB97A1E2EAB5EA204AFA19660EBB569E04BE8353884ED7EB96525";
  case "CadMcp6.dll":return hash=="1ADA6B6C57D6A40E810347677D5FB9D11C14D1A69952D8A19B6841DFC7120DB6";
  default:return false;
  }}
@@ -228,7 +228,7 @@ partial class Manager {
  if(mock)home=Path.Combine(Path.GetTempPath(),"CAD-Test-"+Guid.NewGuid());
  Safe(home);Directory.CreateDirectory(home);if(root==null)root=home+@"\runtime";journal=home+@"\manager.log";
  Get<TextBlock>("version").Text="Claude Desktop  /  MCP  /  Version 6  ·  "+build;
- var m=new ContextMenu();if(!mock){UpdateMenu(m);RequestUpdate(false);}
+ var m=new ContextMenu();if(!mock){UpdateMenu(m);WatchUpdates();}
  Item(m,"Открыть отчёт",()=>Open("report.txt"));Item(m,"Открыть журнал",()=>Open("manager.log"));
  Item(m,"Показать пример PDF",()=>Open("demo-plate.pdf"));Item(m,"Тест без AutoCAD",()=>Start("demo"));
  m.Items.Add(new Separator());
